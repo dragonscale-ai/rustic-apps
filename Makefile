@@ -4,7 +4,7 @@
 #   make pack              write dist/<id>-<version>.rustic for every app,
 #                          with locked agent packages and an SBOM
 #   make sign KEY=...      sign every packed app with an Ed25519 key
-#   make sign SIGSTORE=1   sign keylessly with Sigstore (in CI)
+#   make sign SIGSTORE=1   sign keylessly with Sigstore (CI, or a browser sign-in)
 #   make verify            check every packed app's signatures
 #   make install           install every packed app into a running Forge
 #

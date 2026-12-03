@@ -98,6 +98,19 @@ make verify TRUST=path/to/trusted-publishers.yaml
 A key only verifies once its public key (the `.pub` file) is in a trust
 store or the publisher's `https://<domain>/.well-known/rustic-publisher.json`.
 
+To sign by hand with Sigstore, sign in through the browser:
+
+```bash
+make pack
+make sign SIGSTORE=1
+```
+
+In a terminal, `forge app sign --sigstore` opens a browser to sign in with
+GitHub, Google or Microsoft (add `--oidc-provider github` to skip the
+choice). Your email address goes into the signing certificate and Sigstore's
+public log, where it stays. Studio shows such a package as unverified unless
+your identity is in its trust store; official releases come from CI.
+
 ## Versions
 
 Bump `version` in `rustic-app.yaml` for every release. Forge installs each
