@@ -1,0 +1,62 @@
+# Packs, signs and publishes the apps when a version tag is pushed.
+#
+# Packages are signed keylessly with Sigstore: the certificate names this
+# workflow at the pushed tag, which is the identity Rustic Studio's
+# trusted-publishers.yaml trusts for ai.dragonscale.* apps:
+#
+#   issuer:  https://token.actions.githubusercontent.com
+#   subject: https://github.com/dragonscale-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*
+#
+# Renaming this file or moving the repository changes that identity, so the
+# trust store has to change with it.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the release
+  id-token: write # the OIDC token Sigstore signs with
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # The Forge release whose CLI packs and signs. Pin it, so a release
+      # is reproducible. It must be a release with `forge app sign`: the
+      # first release after 0.8.3. 0.8.4 assumes that is the next one; check
+      # before the first tag.
+      FORGE_VERSION: '0.8.4'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Forge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${FORGE_VERSION}" --repo rustic-ai/forge \
+            --pattern "forge_${FORGE_VERSION}_Linux_x86_64.tar.gz" --dir /tmp/forge
+          tar -xzf "/tmp/forge/forge_${FORGE_VERSION}_Linux_x86_64.tar.gz" -C /tmp/forge
+          echo "/tmp/forge" >> "$GITHUB_PATH"
+
+      - name: Validate and pack, with locks and SBOMs
+        run: |
+          make validate
+          make pack
+
+      - name: Sign with Sigstore
+        run: make sign SIGSTORE=1
+
+      - name: Check the signatures
+        run: make verify
+
+      - name: Publish the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.rustic \
+            --title "${GITHUB_REF_NAME}" --generate-notes

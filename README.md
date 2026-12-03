@@ -56,6 +56,48 @@ make validate REGISTRY=../rustic-ui/electron-resources/rustic-forge-conf/forge-a
 A warning that the `llm` profile isn't in the dependency config is expected:
 Studio creates that profile at runtime from the model the user picks.
 
+## Locks and SBOM
+
+`forge app pack` locks the Python packages each agent runs. For every agent
+environment it resolves the agent's packages with uv and writes
+`locks/<agent>.txt`, every line pinned with hashes, plus one CycloneDX SBOM,
+`sbom.cdx.json`, for the whole package. Packages that Rustic itself provides
+(`rusticai-forge`, `rusticai-core` and their dependencies) are listed in the
+SBOM as provided by the host and left out of the locks. Forge then installs
+exactly the locked packages, with hashes checked, when the app launches.
+
+Packing needs network access the first time. `make pack PACK_FLAGS=--no-lock`
+packs without locks; such apps resolve their packages at launch, as before.
+
+```bash
+forge app sbom dist/ai.dragonscale.starter-chat-0.1.0.rustic          # packages and licences
+forge app sbom dist/ai.dragonscale.starter-chat-0.1.0.rustic --check  # plus known vulnerabilities (OSV)
+```
+
+## Signing
+
+A signature covers `manifest.json`, which lists the hash of every other
+file. Studio shows who signed a package, and installs only packages whose
+signature matches.
+
+Releases are signed in CI by `.github/workflows/release.yml` with Sigstore:
+pushing a `v*` tag packs every app, signs it with the workflow's own
+identity (no key to keep) and attaches the packages to a GitHub release.
+Studio's `trusted-publishers.yaml` trusts exactly that workflow on tags, so
+those packages show as "Verified: Dragonscale".
+
+To sign by hand with an Ed25519 key:
+
+```bash
+forge app keygen -o ~/.rustic/dragonscale        # once; keep the .key file secret
+make pack
+make sign KEY=~/.rustic/dragonscale.key
+make verify TRUST=path/to/trusted-publishers.yaml
+```
+
+A key only verifies once its public key (the `.pub` file) is in a trust
+store or the publisher's `https://<domain>/.well-known/rustic-publisher.json`.
+
 ## Versions
 
 Bump `version` in `rustic-app.yaml` for every release. Forge installs each
