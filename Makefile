@@ -5,51 +5,75 @@
 #                          with locked agent packages and an SBOM
 #   make sign KEY=...      sign every packed app with an Ed25519 key
 #   make sign SIGSTORE=1   sign keylessly with Sigstore (CI, or a browser sign-in)
-#   make verify            check every packed app's signatures
+#   make verify            check that every packed app is signed by a trusted
+#                          publisher (VERIFY_REQUIRE=signed only checks that
+#                          the signatures are valid)
+#   make sbom              list every packed app's packages
 #   make install           install every packed app into a running Forge
+#   make check-host        compare host/ with a Rustic Studio checkout
+#
+# sign, verify, sbom and install work on the packages already in dist/ and
+# fail if there are none. They never repack, so a signed package stays
+# signed. Signing replaces a package's existing signatures.
 #
 # Packing locks agent packages, which needs network access (or a warm uv
 # cache). PACK_FLAGS=--no-lock packs without locks, for offline builds.
 #
-# FORGE is the forge binary. Point REGISTRY and DEPENDENCY_CONFIG at the host
-# configuration to check agent classes and launch-form profiles against it,
-# for example Rustic Studio's electron-resources/rustic-forge-conf.
+# FORGE is the forge binary. REGISTRY and DEPENDENCY_CONFIG are the host
+# configuration that agent classes and launch-form profiles are checked
+# against; they default to the copies of Rustic Studio's files in host/.
+# DEPENDENCY_CONFIG may list several files, highest priority first. TRUST is
+# the trusted publishers file `make verify` checks against; it defaults to
+# the copy of Studio's trusted-publishers.yaml in host/.
 
 FORGE ?= forge
 SERVER ?= http://localhost:9090
-REGISTRY ?=
-DEPENDENCY_CONFIG ?=
+REGISTRY ?= host/forge-agent-registry.yaml
+DEPENDENCY_CONFIG ?= host/agent-dependencies.yaml
 PACK_FLAGS ?=
 KEY ?=
 SIGSTORE ?=
-TRUST ?=
+TRUST ?= host/trusted-publishers.yaml
+VERIFY_REQUIRE ?= verified
+# Studio's forge configuration, for check-host.
+STUDIO_CONF ?= ../rustic-ui/electron-resources/rustic-forge-conf
+HOST_FILES := forge-agent-registry.yaml agent-dependencies.yaml trusted-publishers.yaml
 
 APPS := $(patsubst %/rustic-app.yaml,%,$(wildcard apps/*/rustic-app.yaml))
-HOST_FLAGS := $(if $(REGISTRY),--registry $(REGISTRY)) $(if $(DEPENDENCY_CONFIG),--dependency-config $(DEPENDENCY_CONFIG))
-SIGN_FLAGS := $(if $(KEY),--key $(KEY),$(if $(SIGSTORE),--sigstore))
-TRUST_FLAGS := $(if $(TRUST),--trust $(TRUST))
+HOST_FLAGS := $(if $(REGISTRY),--registry "$(REGISTRY)") $(foreach f,$(DEPENDENCY_CONFIG),--dependency-config "$(f)")
+SIGN_FLAGS := $(if $(KEY),--key "$(KEY)",$(if $(SIGSTORE),--sigstore))
+TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
 
-.PHONY: validate pack sign verify sbom install clean
+# Sets "$@" to the packages in dist/, or fails if there are none.
+PACKAGES = set -- dist/*.rustic; test -e "$$1" || { echo "no packages in dist/: run make pack first" >&2; exit 1; }
+
+.PHONY: validate pack sign verify sbom install check-host clean
 
 validate:
-	@set -e; for app in $(APPS); do $(FORGE) app validate $$app $(HOST_FLAGS); done
+	@set -e; for app in $(APPS); do "$(FORGE)" app validate "$$app" $(HOST_FLAGS); done
 
 pack:
 	@mkdir -p dist
-	@set -e; for app in $(APPS); do $(FORGE) app pack $$app -o dist $(HOST_FLAGS) $(PACK_FLAGS); done
+	@set -e; for app in $(APPS); do "$(FORGE)" app pack "$$app" -o dist $(HOST_FLAGS) $(PACK_FLAGS); done
 
 sign:
-	@test -n "$(SIGN_FLAGS)" || { echo "set KEY=<file.key> or SIGSTORE=1" >&2; exit 1; }
-	@set -e; for pkg in dist/*.rustic; do $(FORGE) app sign $$pkg $(SIGN_FLAGS); done
+	@test -z "$(KEY)" || test -z "$(SIGSTORE)" || { echo "set KEY or SIGSTORE, not both" >&2; exit 1; }
+	@test -n "$(KEY)$(SIGSTORE)" || { echo "set KEY=<file.key> or SIGSTORE=1" >&2; exit 1; }
+	@set -e; $(PACKAGES); for pkg in "$$@"; do "$(FORGE)" app sign "$$pkg" $(SIGN_FLAGS) --replace; done
 
 verify:
-	@set -e; for pkg in dist/*.rustic; do echo "$$pkg"; $(FORGE) app verify $$pkg $(TRUST_FLAGS); done
+	@set -e; $(PACKAGES); for pkg in "$$@"; do echo "$$pkg"; "$(FORGE)" app verify "$$pkg" --require "$(VERIFY_REQUIRE)" $(TRUST_FLAGS); done
 
 sbom:
-	@set -e; for pkg in dist/*.rustic; do echo "$$pkg"; $(FORGE) app sbom $$pkg; done
+	@set -e; $(PACKAGES); for pkg in "$$@"; do echo "$$pkg"; "$(FORGE)" app sbom "$$pkg"; done
 
-install: pack
-	@set -e; for pkg in dist/*.rustic; do $(FORGE) app install $$pkg --server $(SERVER); done
+install:
+	@set -e; $(PACKAGES); for pkg in "$$@"; do "$(FORGE)" app install "$$pkg" --server "$(SERVER)"; done
+
+check-host:
+	@test -d "$(STUDIO_CONF)" || { echo "$(STUDIO_CONF) not found: set STUDIO_CONF to rustic-ui/electron-resources/rustic-forge-conf" >&2; exit 1; }
+	@status=0; for f in $(HOST_FILES); do diff -u "host/$$f" "$(STUDIO_CONF)/$$f" || status=1; done; \
+	if [ "$$status" -ne 0 ]; then echo "host/ differs from $(STUDIO_CONF): copy the files over" >&2; fi; exit "$$status"
 
 clean:
 	rm -rf dist

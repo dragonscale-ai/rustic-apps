@@ -1,0 +1,27 @@
+# Publishers whose signed app packages Rustic Studio shows as verified.
+#
+# Forge reads this file (passed as FORGE_TRUSTED_PUBLISHERS) together with
+# FORGE_HOME/trusted-publishers.yaml, where people can add their own
+# publishers. Each publisher may only vouch for the app ids listed in
+# app_ids: a trailing dot means "this prefix and everything below it".
+#
+# A signer is either an Ed25519 public key (base64, from `forge app keygen`)
+# or a Sigstore identity: the OIDC issuer and the certificate subject. In
+# subject and source_ref, * matches any run of characters except "/" and **
+# matches anything. For CI identities also give source_repository (and
+# source_ref): the subject names only the workflow file, which a reusable
+# workflow shares with every repository that calls it.
+publishers:
+  - name: Dragonscale
+    app_ids: ['ai.dragonscale.']
+    # Dragonscale's Ed25519 release key goes here once it is created, for
+    # builds signed without network access. Until then, only the Sigstore
+    # identity below verifies Dragonscale apps.
+    ed25519: []
+    sigstore:
+      # Packages signed by the release workflow of dragonscale-ai/rustic-apps
+      # when a version tag is pushed.
+      - issuer: https://token.actions.githubusercontent.com
+        subject: 'https://github.com/dragonscale-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*'
+        source_repository: https://github.com/dragonscale-ai/rustic-apps
+        source_ref: 'refs/tags/v*'

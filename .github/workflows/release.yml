@@ -9,54 +9,171 @@
 #
 # Renaming this file or moving the repository changes that identity, so the
 # trust store has to change with it.
+#
+# The work is split so that the signing identity is never available while
+# code from the apps or their packages runs:
+#
+#   pack     contents: read. Checks the tag, then validates and packs the
+#            apps. Packing runs uv, which resolves and downloads packages.
+#   sign     id-token: write only, in the protected `release` environment.
+#            Runs nothing but the Forge CLI on the packed files.
+#   release  contents: write. Attaches the signed packages to a release.
+#
+# Repository settings this workflow relies on (see README, "Releases"):
+#   - a tag ruleset so that only maintainers can create v* tags;
+#   - an environment named `release` with required reviewers, limited to
+#     v* tags.
 name: release
 
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write # create the release
-  id-token: write # the OIDC token Sigstore signs with
+permissions: {}
+
+env:
+  # ---------------------------------------------------------------------
+  # FORGE_VERSION: the Forge release whose CLI packs, signs and verifies.
+  # It must be the first Forge release that has `forge app sign` (with
+  # --replace) and `forge app verify --require`. The latest release is
+  # v0.8.3, which has neither; 0.8.4 assumes the next release is that one.
+  # Check before pushing the first tag.
+  # ---------------------------------------------------------------------
+  FORGE_VERSION: '0.8.4'
 
 jobs:
-  release:
+  pack:
     runs-on: ubuntu-latest
-    env:
-      # The Forge release whose CLI packs and signs. Pin it, so a release
-      # is reproducible. It must be a release with `forge app sign`: the
-      # first release after 0.8.3. 0.8.4 assumes that is the next one; check
-      # before the first tag.
-      FORGE_VERSION: '0.8.4'
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history and all branches, for the default-branch check.
+          fetch-depth: 0
+
+      - name: Check that the tag is on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          commit="$(git rev-parse 'HEAD^{commit}')"
+          git rev-parse --verify --quiet "refs/remotes/origin/${DEFAULT_BRANCH}" >/dev/null || {
+            echo "::error::origin/${DEFAULT_BRANCH} was not fetched"
+            exit 1
+          }
+          if ! git merge-base --is-ancestor "$commit" "refs/remotes/origin/${DEFAULT_BRANCH}"; then
+            echo "::error::${GITHUB_REF_NAME} points at ${commit}, which is not on ${DEFAULT_BRANCH}"
+            exit 1
+          fi
+
+      # Saved before anything from the apps runs, for the sign job.
+      - name: Keep the trust store for the sign job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trust-store
+          path: host/trusted-publishers.yaml
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.12'
+          # A release build doesn't restore caches other workflows wrote.
+          enable-cache: false
 
       - name: Install Forge
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "v${FORGE_VERSION}" --repo rustic-ai/forge \
-            --pattern "forge_${FORGE_VERSION}_Linux_x86_64.tar.gz" --dir /tmp/forge
-          tar -xzf "/tmp/forge/forge_${FORGE_VERSION}_Linux_x86_64.tar.gz" -C /tmp/forge
-          echo "/tmp/forge" >> "$GITHUB_PATH"
+          dir="${RUNNER_TEMP}/forge"
+          tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
+          base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
+          mkdir -p "$dir/bin"
+          cd "$dir"
+          curl -fsSLO "$base/$tarball"
+          curl -fsSLO "$base/checksums.txt"
+          grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
+          sha256sum -c --ignore-missing checksums.txt
+          tar -xzf "$tarball" -C "$dir/bin" forge
+          echo "$dir/bin" >> "$GITHUB_PATH"
 
       - name: Validate and pack, with locks and SBOMs
         run: |
           make validate
           make pack
+          make sbom
 
-      - name: Sign with Sigstore
-        run: make sign SIGSTORE=1
+      - name: Keep the packages for the sign job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-packages
+          path: dist/*.rustic
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Check the signatures
-        run: make verify
+  sign:
+    needs: pack
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment approve each release before the
+    # OIDC token can be requested.
+    environment: release
+    permissions:
+      id-token: write # the OIDC token Sigstore signs with
+    steps:
+      - name: Install Forge
+        run: |
+          dir="${RUNNER_TEMP}/forge"
+          tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
+          base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
+          mkdir -p "$dir/bin"
+          cd "$dir"
+          curl -fsSLO "$base/$tarball"
+          curl -fsSLO "$base/checksums.txt"
+          grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
+          sha256sum -c --ignore-missing checksums.txt
+          tar -xzf "$tarball" -C "$dir/bin" forge
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-packages
+          path: dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trust-store
+          path: trust
+
+      - name: Sign with Sigstore and check the signatures
+        run: |
+          set -- dist/*.rustic
+          test -e "$1" || { echo "::error::no packages to sign"; exit 1; }
+          for pkg in "$@"; do
+            forge app sign "$pkg" --sigstore --replace
+            forge app verify "$pkg" --require verified --trust trust/trusted-publishers.yaml
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-packages
+          path: dist/*.rustic
+          if-no-files-found: error
+
+  release:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-packages
+          path: dist
 
       - name: Publish the packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.rustic \
-            --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" dist/*.rustic \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes
