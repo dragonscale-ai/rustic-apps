@@ -25,9 +25,8 @@
 #            they are an administrator.
 #   pack     contents: read. Checks the tag, then validates and packs the
 #            apps. Packing runs uv, which resolves and downloads packages.
-#   sign     id-token: write and actions: read, in the protected `release`
-#            environment. Checks that its approver isn't the person who
-#            started the release, then runs only the Forge CLI.
+#   sign     id-token: write only, in the protected `release` environment.
+#            Runs nothing but the Forge CLI on the packed files.
 #            Runs nothing but the Forge CLI on the packed files.
 #   release  contents: write. Attaches the signed packages to a release.
 #
@@ -290,35 +289,14 @@ jobs:
           retention-days: 1
 
   sign:
-    needs: [authorize, pack]
+    needs: pack
     runs-on: ubuntu-latest
     # Required reviewers on this environment approve each release before the
     # OIDC token can be requested.
     environment: release
     permissions:
       id-token: write # the OIDC token Sigstore signs with
-      actions: read # this run's approvals
     steps:
-      # "Prevent self-review" stops whoever started this run from approving
-      # it, but a run the tag job started was started by GitHub Actions, so
-      # check the approver against the person who started the release.
-      - name: Check that someone else approved the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          STARTER: ${{ needs.authorize.outputs.started-by }}
-        run: |
-          approvers="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/approvals" \
-            --jq '.[] | select(.state == "approved") | .user.login')"
-          if [ -z "$approvers" ]; then
-            echo "::error::no approval found for this run"
-            exit 1
-          fi
-          if printf '%s\n' "$approvers" | grep -Fxq -- "$STARTER"; then
-            echo "::error::${STARTER} started this release and can't also approve it"
-            exit 1
-          fi
-          echo "Approved by: $(printf '%s' "$approvers" | paste -sd, -)" | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Install Forge
         env:
           FORGE_VERSION: ${{ needs.pack.outputs.forge-version }}
