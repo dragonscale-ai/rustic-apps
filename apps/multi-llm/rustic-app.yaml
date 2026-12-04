@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint multi_llm_blueprint.json
 # (seed version label v11).
 schema: 1
-id: ai.dragonscale.multi-llm
+id: ai.rustic.multi-llm
 version: 11.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Multi-LLM Guild
   short_description: Compare configured LLM profiles and add approved models dynamically.

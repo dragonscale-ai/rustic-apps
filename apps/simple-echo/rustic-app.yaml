@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint echo_app.json
 # (seed version label v1).
 schema: 1
-id: ai.dragonscale.simple-echo
+id: ai.rustic.simple-echo
 version: 1.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Simple Echo
   short_description: Simple Echo is a lightweight app that mirrors your input. Whatever you say, it says

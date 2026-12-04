@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint todo_blueprint.json
 # (seed version label v11).
 schema: 1
-id: ai.dragonscale.todo
+id: ai.rustic.todo
 version: 11.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Todo Guild
   short_description: Central task management guild with G2G support for cross-guild task delegation. Acts

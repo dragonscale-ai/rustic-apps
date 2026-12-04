@@ -12,16 +12,16 @@
 # source_ref): the subject names only the workflow file, which a reusable
 # workflow shares with every repository that calls it.
 publishers:
-  - name: Dragonscale
-    app_ids: ['ai.dragonscale.']
-    # Dragonscale's Ed25519 release key goes here once it is created, for
+  - name: Rustic AI
+    app_ids: ['ai.rustic.']
+    # Rustic AI's Ed25519 release key goes here once it is created, for
     # builds signed without network access. Until then, only the Sigstore
-    # identity below verifies Dragonscale apps.
+    # identity below verifies Rustic AI apps.
     ed25519: []
     sigstore:
-      # Packages signed by the release workflow of dragonscale-ai/rustic-apps
+      # Packages signed by the release workflow of rustic-ai/rustic-apps
       # when a version tag is pushed.
       - issuer: https://token.actions.githubusercontent.com
-        subject: 'https://github.com/dragonscale-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*'
-        source_repository: https://github.com/dragonscale-ai/rustic-apps
+        subject: 'https://github.com/rustic-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*'
+        source_repository: https://github.com/rustic-ai/rustic-apps
         source_ref: 'refs/tags/v*'

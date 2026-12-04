@@ -131,8 +131,8 @@ Packing needs network access the first time. `make pack PACK_FLAGS=--no-lock`
 packs without locks; such apps resolve their packages at launch, as before.
 
 ```bash
-forge app sbom dist/ai.dragonscale.starter-chat-0.1.0.rustic          # packages and licences
-forge app sbom dist/ai.dragonscale.starter-chat-0.1.0.rustic --check  # plus known vulnerabilities (OSV)
+forge app sbom dist/ai.rustic.starter-chat-0.1.0.rustic          # packages and licences
+forge app sbom dist/ai.rustic.starter-chat-0.1.0.rustic --check  # plus known vulnerabilities (OSV)
 ```
 
 ## Signing
@@ -155,7 +155,7 @@ Releases are signed in CI by `.github/workflows/release.yml` with Sigstore:
 pushing a `v*` tag packs every app, signs it with the workflow's own
 identity (no key to keep) and attaches the packages to a GitHub release.
 Studio's `trusted-publishers.yaml` trusts exactly that workflow on tags, so
-those packages show as "Verified: Dragonscale".
+those packages show as "Verified: Rustic AI".
 
 `make verify` checks that every package in `dist/` is signed by a publisher
 in `TRUST` (by default `host/trusted-publishers.yaml`) and fails otherwise.
@@ -167,9 +167,9 @@ already has.
 To sign by hand with an Ed25519 key:
 
 ```bash
-forge app keygen -o ~/.rustic/dragonscale        # once; keep the .key file secret
+forge app keygen -o ~/.rustic/rustic-ai        # once; keep the .key file secret
 make pack
-make sign KEY="$HOME/.rustic/dragonscale.key"
+make sign KEY="$HOME/.rustic/rustic-ai.key"
 make verify TRUST=path/to/trusted-publishers.yaml
 ```
 
@@ -317,16 +317,16 @@ refuses the package instead of ignoring them.
 
 | App | Id | What it is |
 | --- | --- | --- |
-| Starter Chat | `ai.dragonscale.starter-chat` | One assistant on the model you pick. A starting point for new apps. |
-| Data Analyst Assistant | `ai.dragonscale.data-analyst` | Analyses uploaded CSV files with a ReAct agent. Seeded by Studio from `react_data_analyst.json`. |
-| Debate Simulator | `ai.dragonscale.debate-simulator` | Two AI actors debate a topic while a third checks facts. Seeded by Studio from `debate_simulator_blueprint.json`. |
-| LLM Council | `ai.dragonscale.llm-council` | Several models answer, review each other, and a chair combines them. Seeded by Studio from `llm_council.json`. |
-| Multi-LLM Guild | `ai.dragonscale.multi-llm` | Compares answers from the model profiles you configure. Seeded by Studio from `multi_llm_blueprint.json`. |
-| PaperBanana | `ai.dragonscale.paper-banana` | Generates academic illustrations for papers. Seeded by Studio from `paper_banana_guild.json`. |
-| Personal Workspace | `ai.dragonscale.personal-workspace` | Captures web pages into Notion through MCP agents. Seeded by Studio from `personal_workspace.json`. |
-| Researcher | `ai.dragonscale.researcher` | Researches a question on the web and answers from what it found. Seeded by Studio from `researcher.json`. |
-| Rustic Assistant | `ai.dragonscale.rustic-assistant` | An assistant that remembers useful details and reads pages and files you share. Seeded by Studio from `semantic_memory_assistant.json`. |
-| Simple Echo | `ai.dragonscale.simple-echo` | Repeats your messages. A test app. Seeded by Studio from `echo_app.json`. |
-| Todo Guild | `ai.dragonscale.todo` | Manages tasks, and takes tasks other chats delegate. Seeded by Studio from `todo_blueprint.json`. |
-| UI Component Demo App | `ai.dragonscale.ui-component-demo` | Sends messages in each UI format. A test app. Seeded by Studio from `ui_component_blueprint.json`. |
-| Uniko Research Guild | `ai.dragonscale.uniko-research` | Research with persistent memory in Uniko. Seeded by Studio from `uniko_research_guild.json`. |
+| Starter Chat | `ai.rustic.starter-chat` | One assistant on the model you pick. A starting point for new apps. |
+| Data Analyst Assistant | `ai.rustic.data-analyst` | Analyses uploaded CSV files with a ReAct agent. Seeded by Studio from `react_data_analyst.json`. |
+| Debate Simulator | `ai.rustic.debate-simulator` | Two AI actors debate a topic while a third checks facts. Seeded by Studio from `debate_simulator_blueprint.json`. |
+| LLM Council | `ai.rustic.llm-council` | Several models answer, review each other, and a chair combines them. Seeded by Studio from `llm_council.json`. |
+| Multi-LLM Guild | `ai.rustic.multi-llm` | Compares answers from the model profiles you configure. Seeded by Studio from `multi_llm_blueprint.json`. |
+| PaperBanana | `ai.rustic.paper-banana` | Generates academic illustrations for papers. Seeded by Studio from `paper_banana_guild.json`. |
+| Personal Workspace | `ai.rustic.personal-workspace` | Captures web pages into Notion through MCP agents. Seeded by Studio from `personal_workspace.json`. |
+| Researcher | `ai.rustic.researcher` | Researches a question on the web and answers from what it found. Seeded by Studio from `researcher.json`. |
+| Rustic Assistant | `ai.rustic.rustic-assistant` | An assistant that remembers useful details and reads pages and files you share. Seeded by Studio from `semantic_memory_assistant.json`. |
+| Simple Echo | `ai.rustic.simple-echo` | Repeats your messages. A test app. Seeded by Studio from `echo_app.json`. |
+| Todo Guild | `ai.rustic.todo` | Manages tasks, and takes tasks other chats delegate. Seeded by Studio from `todo_blueprint.json`. |
+| UI Component Demo App | `ai.rustic.ui-component-demo` | Sends messages in each UI format. A test app. Seeded by Studio from `ui_component_blueprint.json`. |
+| Uniko Research Guild | `ai.rustic.uniko-research` | Research with persistent memory in Uniko. Seeded by Studio from `uniko_research_guild.json`. |
