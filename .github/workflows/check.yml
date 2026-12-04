@@ -8,6 +8,11 @@
 #
 # The summary lists the apps the next release would publish.
 #
+# It compares the apps with the releases of the repository it runs in. In a
+# fork, which has neither rustic-ai/rustic-apps' releases nor their tags,
+# that finds nothing published; a pull request from the fork runs here, with
+# both.
+#
 # Packing locks agent packages with uv, which downloads them; the job has a
 # read-only token and no secrets, and workflows from outside contributors'
 # pull requests only run once a maintainer approves them.
@@ -40,11 +45,13 @@ jobs:
       - name: Check that published versions haven't changed
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: make check-versions
 
       - name: List what the next release would publish
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           apps="$(make -s unreleased)"
           {
