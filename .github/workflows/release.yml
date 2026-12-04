@@ -1,4 +1,10 @@
-# Packs, signs and publishes the apps when a version tag is pushed.
+# Packs, signs and publishes the apps.
+#
+# To release, run this workflow from the Actions tab on main, with the
+# version to release (or none, for the next patch version). That run checks
+# that an administrator started it, creates the v<version> tag on main, and
+# starts this workflow again at the tag, which packs, signs and releases.
+# Pushing a v* tag does the same.
 #
 # Packages are signed keylessly with Sigstore: the certificate names this
 # workflow at the pushed tag, which is the identity Rustic Studio's
@@ -13,19 +19,33 @@
 # The work is split so that the signing identity is never available while
 # code from the apps or their packages runs:
 #
+#   tag      contents: write and actions: write, only in the run started
+#            from main. Creates the tag and starts the run at the tag.
 #   pack     contents: read. Checks the tag, then validates and packs the
 #            apps. Packing runs uv, which resolves and downloads packages.
 #   sign     id-token: write only, in the protected `release` environment.
 #            Runs nothing but the Forge CLI on the packed files.
 #   release  contents: write. Attaches the signed packages to a release.
 #
+# Signing happens only in the run at the tag, so the certificate keeps the
+# refs/tags/* identity above. A tag created with the workflow's token doesn't
+# trigger a push, so the tag job starts that run with workflow_dispatch,
+# which the token is allowed to do.
+#
 # Repository settings this workflow relies on (see README, "Releases"):
-#   - a tag ruleset so that only maintainers can create v* tags;
+#   - a tag ruleset so that only administrators, and GitHub Actions for this
+#     workflow's tag job, can create v* tags;
 #   - an environment named `release` with required reviewers, limited to
 #     v* tags.
 name: release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 1.2.3. Leave empty for the next patch version.
+        required: false
+        default: ''
   push:
     tags: ['v*']
 
@@ -39,7 +59,69 @@ env:
   MIN_FORGE_VERSION: '0.9.0'
 
 jobs:
+  # Only in a run started from the Actions tab on the default branch.
+  tag:
+    if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag
+      actions: write # start this workflow at the tag
+    steps:
+      - name: Check where and by whom the release was started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/${DEFAULT_BRANCH}" ]; then
+            echo "::error::Run the release from ${DEFAULT_BRANCH}, not ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          permission="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission)"
+          if [ "$permission" != "admin" ]; then
+            echo "::error::Only repository administrators can release; ${ACTOR} has ${permission} access"
+            exit 1
+          fi
+
+      - name: Pick the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          version="${REQUESTED#v}"
+          if [ -z "$version" ]; then
+            latest="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v" --jq '.[].ref' \
+              | sed 's#^refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+            if [ -z "$latest" ]; then
+              version="1.0.0"
+            else
+              IFS=. read -r major minor patch <<< "$latest"
+              version="${major}.${minor}.$((patch + 1))"
+            fi
+          fi
+          if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'${version}' is not a version like 1.2.3"
+            exit 1
+          fi
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${version}" >/dev/null 2>&1; then
+            echo "::error::v${version} already exists"
+            exit 1
+          fi
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag and start the release at it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="$GITHUB_SHA" >/dev/null
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "Tagged ${GITHUB_SHA} as ${TAG} and started the release at it." | tee -a "$GITHUB_STEP_SUMMARY"
+
   pack:
+    # Only in the run at the tag: pushed, or started by the tag job.
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read

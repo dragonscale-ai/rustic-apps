@@ -191,7 +191,13 @@ your identity is in its trust store; official releases come from CI.
 
 ## Releases
 
-The release workflow runs in three jobs, so the signing identity is never
+To release, open the Actions tab, pick **release**, and **Run workflow** on
+`main` with the version to release, or with no version for the next patch
+version (1.0.0 for the first release). That run checks that an administrator
+started it, creates the `v<version>` tag on `main`, and starts the workflow
+again at the tag. Pushing a `v*` tag yourself starts the same run.
+
+The run at the tag works in three jobs, so the signing identity is never
 available while app code or package installers run:
 
 1. **pack** (read-only token, no saved git credentials) checks that the
@@ -209,7 +215,10 @@ doesn't stop a tag on another commit. The repository is set up so that only
 reviewed code on `main` is signed:
 
 - **Tags.** Two tag rulesets cover `v*`. "Release tags: creation" lets only
-  repository admins create them. "Release tags: immutable" stops everyone,
+  repository admins create them, and GitHub Actions, for the release
+  workflow's tag job; that job refuses to run unless an admin started it.
+  The `main` ruleset still stops that job's token from changing `main`, and
+  the pack job refuses a tag that isn't on `main`. "Release tags: immutable" stops everyone,
   admins included, from moving or deleting one, so a signed tag always
   names the commit it was signed from. They are separate because a
   ruleset's bypass list applies to all of its rules.
@@ -254,8 +263,10 @@ Steps:
 
 1. Bump `version` in each changed app's `rustic-app.yaml` and merge the pull
    request to `main`.
-2. Tag the merge commit on `main`: `git tag v1.2.3 && git push origin v1.2.3`.
-3. Another maintainer approves the `sign` job in the Actions tab.
+2. Run the **release** workflow on `main` from the Actions tab, with the
+   version or empty for the next patch version.
+3. Another maintainer approves the `sign` job of the run at the tag.
+4. The store workflow then publishes the new packages to the app store.
 
 ## App store
 
