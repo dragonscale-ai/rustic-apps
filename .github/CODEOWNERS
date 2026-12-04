@@ -1,0 +1,9 @@
+# Reviews by these maintainers are required for the files below (see the
+# main branch ruleset). They decide what gets signed as a Dragonscale app.
+
+# Default for everything else.
+* @milliondreams @Shiti @florenceloi
+
+# The release workflow and the trust store it verifies against.
+/.github/                       @milliondreams @Shiti @florenceloi
+/host/trusted-publishers.yaml   @milliondreams @Shiti @florenceloi
