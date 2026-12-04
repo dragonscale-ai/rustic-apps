@@ -15,6 +15,16 @@
 #                          they were moved from (see studio-seed.json)
 #   make seed              write Studio's seed blueprints from the apps, into
 #                          SEED_OUT (default build/seed)
+#   make releases          write REPO's releases to build/releases.jsonl
+#                          (needs gh, signed in)
+#   make unreleased        list the apps whose version no release has
+#                          published: what the next release packs
+#   make check-versions    fail if an app changed since a release published
+#                          its version, without bumping the version
+#
+# A release publishes each app version once (see README, "Releases"). To
+# pack only the apps the next release would publish:
+#   make pack APPS="$(make -s unreleased)"
 #
 # sign, verify, sbom and install work on the packages already in dist/ and
 # fail if there are none. They never repack, so a signed package stays
@@ -46,8 +56,11 @@ HOST_FILES := forge-agent-registry.yaml agent-dependencies.yaml trusted-publishe
 STUDIO_SEED ?= ../rustic-ui/electron-resources/rustic-seed/blueprints
 SEED_OUT ?= build/seed
 PYTHON ?= python3
+# The repository whose releases unreleased and check-versions compare with.
+REPO ?= rustic-ai/rustic-apps
+RELEASES := build/releases.jsonl
 
-APPS := $(patsubst %/rustic-app.yaml,%,$(wildcard apps/*/rustic-app.yaml))
+APPS ?= $(patsubst %/rustic-app.yaml,%,$(wildcard apps/*/rustic-app.yaml))
 HOST_FLAGS := $(if $(REGISTRY),--registry "$(REGISTRY)") $(foreach f,$(DEPENDENCY_CONFIG),--dependency-config "$(f)")
 SIGN_FLAGS := $(if $(KEY),--key "$(KEY)",$(if $(SIGSTORE),--sigstore))
 TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
@@ -55,7 +68,7 @@ TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
 # Sets "$@" to the packages in dist/, or fails if there are none.
 PACKAGES = set -- dist/*.rustic; test -e "$$1" || { echo "no packages in dist/: run make pack first" >&2; exit 1; }
 
-.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed clean
+.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed releases unreleased check-versions clean
 
 validate:
 	@set -e; for app in $(APPS); do "$(FORGE)" app validate "$$app" $(HOST_FLAGS); done
@@ -96,6 +109,18 @@ check-seed: seed-packages
 
 seed: seed-packages
 	@$(PYTHON) tools/studio_seed.py write build/seed-packages "$(SEED_OUT)"
+
+releases:
+	@mkdir -p build
+	@gh api --paginate "repos/$(REPO)/releases" \
+	  --jq '.[] | {tag: .tag_name, draft: .draft, assets: [.assets[].name]}' > "$(RELEASES).tmp"
+	@mv "$(RELEASES).tmp" "$(RELEASES)"
+
+unreleased: releases
+	@$(PYTHON) tools/release_plan.py unreleased "$(RELEASES)"
+
+check-versions: releases
+	@$(PYTHON) tools/release_plan.py check "$(RELEASES)"
 
 clean:
 	rm -rf dist build
