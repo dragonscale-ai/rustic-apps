@@ -59,9 +59,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      # Pin this to a commit of rustic-ai/rustic-store-kit, as the other
-      # actions are.
-      - uses: rustic-ai/rustic-store-kit@v1
+      - uses: rustic-ai/rustic-store-kit@f7fe00ea70b4f2fb0d6cfb47abf2544caca2d3a4 # main, 2026-12-04
         with:
           site: store
           site-url: ${{ steps.pages.outputs.base_url || 'https://rustic-ai.github.io/rustic-apps/' }}
