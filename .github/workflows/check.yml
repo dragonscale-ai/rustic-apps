@@ -1,0 +1,64 @@
+# Validates and packs every app on pull requests and on main, so a broken
+# app is caught in review rather than when a release tag is pushed.
+#
+# Packing locks agent packages with uv, which downloads them; the job has a
+# read-only token and no secrets, and workflows from outside contributors'
+# pull requests only run once a maintainer approves them.
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with FORGE_VERSION in release.yml: the same Forge release
+  # validates and packs here as in a release.
+  FORGE_VERSION: '0.8.4'
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.12'
+          enable-cache: false
+
+      - name: Install Forge
+        run: |
+          dir="${RUNNER_TEMP}/forge"
+          tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
+          base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
+          mkdir -p "$dir/bin"
+          cd "$dir"
+          curl -fsSLO "$base/$tarball"
+          curl -fsSLO "$base/checksums.txt"
+          grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
+          sha256sum -c --ignore-missing checksums.txt
+          tar -xzf "$tarball" -C "$dir/bin" forge
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      - name: Validate and pack, with locks
+        run: |
+          make validate
+          make pack
+
+      # Writes Studio's seed blueprints to build/seed. Comparing them with
+      # Studio's copies (make check-seed) needs a rustic-ui checkout.
+      - name: Build Studio's seed blueprints
+        run: make seed

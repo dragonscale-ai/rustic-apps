@@ -1,0 +1,12 @@
+# Keeps the commit SHAs the workflows pin their actions to up to date. The
+# repository requires actions to be pinned to a full SHA, so updates come as
+# pull requests to review like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

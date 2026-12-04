@@ -200,26 +200,45 @@ available while app code or package installers run:
 
 Anyone who can push a `v*` tag can run this workflow, and the workflow file
 that runs is the one at the tagged commit, so the default-branch check alone
-doesn't stop a tag on another commit. These repository settings are
-required before the first release:
+doesn't stop a tag on another commit. The repository is set up so that only
+reviewed code on `main` is signed:
 
-- **Tag ruleset.** Settings, Rules, Rulesets: a tag ruleset targeting `v*`
-  that restricts creation, update and deletion, with only the maintainers
-  (or a maintainers team) in the bypass list.
-- **Protected environment.** Settings, Environments: an environment named
-  `release` with required reviewers (maintainers), "Prevent self-review"
-  on, and deployment branches and tags limited to the `v*` tag pattern. The
-  sign job can't get an OIDC token until a reviewer approves it.
+- **Tags.** Two tag rulesets cover `v*`. "Release tags: creation" lets only
+  repository admins create them. "Release tags: immutable" stops everyone,
+  admins included, from moving or deleting one, so a signed tag always
+  names the commit it was signed from. They are separate because a
+  ruleset's bypass list applies to all of its rules.
+- **Protected environment.** The `release` environment needs approval from
+  one of the maintainers, never the person who pushed the tag ("Prevent
+  self-review"), admins can't bypass it, and it only runs for `v*` tags.
+  The sign job can't get an OIDC token until a reviewer approves it.
+- **`main`.** The "main" branch ruleset requires a pull request approved by
+  a code owner (`.github/CODEOWNERS`) after its last push, with every
+  review thread resolved, and blocks force pushes and deletion. Nobody can
+  bypass it.
+- **Actions.** Workflows get a read-only token unless a job asks for more,
+  and can't approve pull requests. Only GitHub's own actions and
+  `astral-sh/setup-uv` may run, pinned to a full commit SHA: allow a new
+  action in Settings, Actions before using it. Dependabot
+  (`.github/dependabot.yml`) proposes updates to the pins. Workflows from
+  outside contributors' pull requests wait for a maintainer's approval.
+- **Releases** are immutable: once published, their packages can't be
+  replaced.
 
-The workflow downloads the Forge CLI release named by `FORGE_VERSION` and
-checks it against that release's `checksums.txt`. It must be a Forge
-release that has `forge app sign` and `forge app verify --require`.
+The check workflow (`.github/workflows/check.yml`) validates and packs every
+app on each pull request and on `main`.
+
+Both workflows download the Forge CLI release named by `FORGE_VERSION` and
+check it against that release's `checksums.txt`. Keep the two in step. It
+must be a Forge release that has `forge app sign` and
+`forge app verify --require`.
 
 Steps:
 
-1. Bump `version` in each changed app's `rustic-app.yaml` and merge to `main`.
+1. Bump `version` in each changed app's `rustic-app.yaml` and merge the pull
+   request to `main`.
 2. Tag the merge commit on `main`: `git tag v1.2.3 && git push origin v1.2.3`.
-3. Approve the `sign` job in the Actions tab.
+3. Another maintainer approves the `sign` job in the Actions tab.
 
 ## Versions
 
