@@ -307,6 +307,28 @@ attached to a release of this repository. The store workflow
   the trust store Studio ships, and the build fails on a package that isn't
   verified.
 
+The site looks like Studio's App Store page, with Studio's default theme
+(`rusticLightTheme` in `@rustic-ai/ui-components`, which the desktop app
+uses; it has no dark mode), its header, Inter type and cards (rustic-ui
+`src/pages/marketplace.tsx` and `src/components/storeAppCard`):
+
+- `store/_sass/store-variables.scss`: the kit theme's colors, radius and
+  font, set to Studio's.
+- `store/_sass/studio.scss` and `store/assets/css/store.scss`: Studio's type
+  scale, header, buttons, chips, grid and cards, on top of the kit's
+  styles.
+- `store/assets/store-icon.png`: Rustic's mark from Studio (rustic-ui
+  `public/rustic-logo-icon.png`), the store's icon in `store.yaml`.
+- `store/_includes/head-custom.html`: loads Inter and Material Symbols, as
+  Studio does.
+- `store/_includes/app-card.html`: Studio's app card, in place of the kit's.
+- `store/_layouts/app.html`: the kit's app page, copied to show the app
+  icon below. Bring it up to date when the kit pin in `store.yml` moves.
+- `store/assets/app-icons/<app id>.svg`: for an app without an icon, the
+  avatar Studio draws for it (DiceBear "shapes", seeded with the app id).
+  After adding an app, run `make store-icons DICEBEAR=../rustic-ui/node_modules`
+  (Node, and DiceBear 9.4.3 as in Studio) and commit the new file.
+
 The store workflow always builds `main`'s `store/`. It runs as the last job
 of every release, when a change to `store/` or the trust store is merged to
 `main`, and by hand from the Actions tab.

@@ -21,6 +21,9 @@
 #                          published: what the next release packs
 #   make check-versions    fail if an app changed since a release published
 #                          its version, without bumping the version
+#   make store-icons       write the icon Studio draws for each app to
+#                          store/assets/app-icons (needs Node and DiceBear:
+#                          DICEBEAR=../rustic-ui/node_modules)
 #
 # A release publishes each app version once (see README, "Releases"). To
 # pack only the apps the next release would publish:
@@ -59,6 +62,8 @@ PYTHON ?= python3
 # The repository whose releases unreleased and check-versions compare with.
 REPO ?= rustic-ai/rustic-apps
 RELEASES := build/releases.jsonl
+# A node_modules folder with DiceBear, for store-icons; empty uses Node's own lookup.
+DICEBEAR ?=
 
 APPS ?= $(patsubst %/rustic-app.yaml,%,$(wildcard apps/*/rustic-app.yaml))
 HOST_FLAGS := $(if $(REGISTRY),--registry "$(REGISTRY)") $(foreach f,$(DEPENDENCY_CONFIG),--dependency-config "$(f)")
@@ -68,7 +73,7 @@ TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
 # Sets "$@" to the packages in dist/, or fails if there are none.
 PACKAGES = set -- dist/*.rustic; test -e "$$1" || { echo "no packages in dist/: run make pack first" >&2; exit 1; }
 
-.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed releases unreleased check-versions clean
+.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed releases unreleased check-versions store-icons clean
 
 validate:
 	@set -e; for app in $(APPS); do "$(FORGE)" app validate "$$app" $(HOST_FLAGS); done
@@ -121,6 +126,9 @@ unreleased: releases
 
 check-versions: releases
 	@$(PYTHON) tools/release_plan.py check "$(RELEASES)"
+
+store-icons:
+	@node tools/store_icons.mjs $(DICEBEAR)
 
 clean:
 	rm -rf dist build
