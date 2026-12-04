@@ -212,7 +212,7 @@ available while app code or package installers run:
 Anyone with write access can create a `v*` tag, and the workflow file that
 runs is the one at the tagged commit, so the checks below decide what gets
 signed. The repository is set up so that only reviewed code on `main` is
-signed, and only when an admin starts the release and another maintainer
+signed, and only when an admin starts the release and a maintainer
 approves it:
 
 - **Who released.** The `authorize` job of the run at the tag finds who
@@ -228,10 +228,6 @@ approves it:
 - **Protected environment.** The `release` environment needs approval from
   one of the maintainers, admins can't bypass it, and it only runs for `v*`
   tags. The sign job can't get an OIDC token until a reviewer approves it.
-  "Prevent self-review" stops whoever started the run from approving it,
-  and since a release started from the Actions tab reaches the tag through
-  GitHub Actions, the sign job also checks that the approver isn't the
-  person who started the release.
 - **`main`.** The "main" branch ruleset requires a pull request approved by
   a code owner (`.github/CODEOWNERS`) after its last push, with every
   review thread resolved, and blocks force pushes and deletion. Nobody can
