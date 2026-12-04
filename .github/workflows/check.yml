@@ -70,8 +70,10 @@ jobs:
           echo "Forge ${version} (${source})" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Install Forge
+        id: install-forge
         env:
           FORGE_VERSION: ${{ steps.forge.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           dir="${RUNNER_TEMP}/forge"
           tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
@@ -82,6 +84,15 @@ jobs:
           curl -fsSLO "$base/checksums.txt"
           grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
           sha256sum -c --ignore-missing checksums.txt
+          # Build provenance proves the archive came from Forge's release
+          # workflow; checksums.txt comes from the same release, so it only
+          # proves the download is complete. 0.9.0 predates attestations.
+          if [ "$FORGE_VERSION" = "0.9.0" ]; then
+            echo "::warning::Forge 0.9.0 has no build attestation; it was checked against checksums.txt only"
+          else
+            gh attestation verify "$tarball" --repo rustic-ai/forge \
+              --signer-workflow rustic-ai/forge/.github/workflows/forge-release.yml
+          fi
           tar -xzf "$tarball" -C "$dir/bin" forge
           echo "$dir/bin" >> "$GITHUB_PATH"
 

@@ -231,7 +231,11 @@ app on each pull request and on `main`.
 Both workflows use the latest Forge release, so a new Forge needs no change
 here. A release run picks the version once, in the pack job, and signs with
 the same one. The job summary names the version used. Each download is
-checked against that release's `checksums.txt`. Releases older than
+checked against that release's `checksums.txt` and against its build
+provenance attestation, which proves Forge's release workflow built it
+(`gh attestation verify`; 0.9.0 predates attestations and gets a warning
+instead). The sign job checks that it downloaded the same archive the pack
+job verified. Releases older than
 `MIN_FORGE_VERSION` (0.9.0, the first with `forge app sign` and
 `forge app verify --require`) are refused.
 
