@@ -47,6 +47,10 @@
 #              main and deploys it with GitHub Pages. Its OIDC token names
 #              store.yml, not release.yml, so it can't sign trusted packages.
 #
+# It only runs in rustic-ai/rustic-apps: a fork's packages wouldn't be
+# signed by the identity Studio trusts. plan and authorize check the
+# repository, and every other job needs one of them.
+#
 # Repository settings this workflow relies on (see README, "Releases"):
 #   - a tag ruleset that stops v* tags from being moved or deleted;
 #   - an environment named `release` with required reviewers, limited to
@@ -77,6 +81,7 @@ concurrency:
 
 jobs:
   plan:
+    if: github.repository == 'rustic-ai/rustic-apps'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -174,7 +179,7 @@ jobs:
   # access can create a v* tag, so this checks that an administrator started
   # the release before anything is packed.
   authorize:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'rustic-ai/rustic-apps' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       actions: read # the tag job's run

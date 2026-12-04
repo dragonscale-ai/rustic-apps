@@ -20,6 +20,9 @@
 # Actions", the github-pages environment allowing main and v* tags, and
 # ruby/setup-ruby and rustic-ai/rustic-store-kit allowed in the Actions
 # settings.
+#
+# It only runs in rustic-ai/rustic-apps: a fork has no Pages site to deploy
+# to, and must not publish a copy of the store.
 name: store
 
 on:
@@ -36,6 +39,7 @@ permissions: {}
 
 jobs:
   build:
+    if: github.repository == 'rustic-ai/rustic-apps'
     runs-on: ubuntu-latest
     permissions:
       contents: read
