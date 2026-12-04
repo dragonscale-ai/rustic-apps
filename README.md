@@ -209,23 +209,29 @@ available while app code or package installers run:
 3. **release** (contents write) creates the GitHub release with the signed
    packages.
 
-Anyone who can push a `v*` tag can run this workflow, and the workflow file
-that runs is the one at the tagged commit, so the default-branch check alone
-doesn't stop a tag on another commit. The repository is set up so that only
-reviewed code on `main` is signed:
+Anyone with write access can create a `v*` tag, and the workflow file that
+runs is the one at the tagged commit, so the checks below decide what gets
+signed. The repository is set up so that only reviewed code on `main` is
+signed, and only when an admin starts the release and another maintainer
+approves it:
 
-- **Tags.** Two tag rulesets cover `v*`. "Release tags: creation" lets only
-  repository admins create them, and GitHub Actions, for the release
-  workflow's tag job; that job refuses to run unless an admin started it.
-  The `main` ruleset still stops that job's token from changing `main`, and
-  the pack job refuses a tag that isn't on `main`. "Release tags: immutable" stops everyone,
-  admins included, from moving or deleting one, so a signed tag always
-  names the commit it was signed from. They are separate because a
-  ruleset's bypass list applies to all of its rules.
+- **Who released.** The `authorize` job of the run at the tag finds who
+  started the release (the person who pushed the tag, or who ran the
+  workflow from the Actions tab) and stops unless they are a repository
+  admin. A tag pushed by anyone else fails there.
+- **Tags.** "Release tags: immutable" stops everyone, admins included, from
+  moving or deleting a `v*` tag, so a signed tag always names the commit it
+  was signed from. The `pack` job refuses a tag that isn't on `main`. There
+  is no rule limiting who can create tags, because the release workflow
+  creates them with its own token, which GitHub doesn't allow as a ruleset
+  bypass.
 - **Protected environment.** The `release` environment needs approval from
-  one of the maintainers, never the person who pushed the tag ("Prevent
-  self-review"), admins can't bypass it, and it only runs for `v*` tags.
-  The sign job can't get an OIDC token until a reviewer approves it.
+  one of the maintainers, admins can't bypass it, and it only runs for `v*`
+  tags. The sign job can't get an OIDC token until a reviewer approves it.
+  "Prevent self-review" stops whoever started the run from approving it,
+  and since a release started from the Actions tab reaches the tag through
+  GitHub Actions, the sign job also checks that the approver isn't the
+  person who started the release.
 - **`main`.** The "main" branch ruleset requires a pull request approved by
   a code owner (`.github/CODEOWNERS`) after its last push, with every
   review thread resolved, and blocks force pushes and deletion. Nobody can
