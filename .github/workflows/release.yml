@@ -51,7 +51,7 @@
 # signed by the identity Studio trusts. plan and authorize check the
 # repository, and every other job needs one of them.
 #
-# Repository settings this workflow relies on (see README, "Releases"):
+# Repository settings this workflow relies on (see RELEASING.md):
 #   - a tag ruleset that stops v* tags from being moved or deleted;
 #   - an environment named `release` with required reviewers, limited to
 #     v* tags;
