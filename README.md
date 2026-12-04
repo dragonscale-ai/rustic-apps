@@ -4,6 +4,11 @@ Source for Rustic apps that ship as `.rustic` packages. Each folder under
 `apps/` is one app. `forge app pack` turns it into a package that Rustic
 Studio's **Install app** button, or `forge app install`, installs into Forge.
 
+Signed releases are listed in Rustic AI's app store,
+[rustic-ai/rustic-apps-store](https://github.com/rustic-ai/rustic-apps-store),
+published at <https://rustic-ai.github.io/rustic-apps-store/>. Studio adds
+that store by default, so new releases show up in its App Store.
+
 The source of every app that ships with Rustic Studio lives here. Studio
 still seeds 12 of them as blueprint JSON from its own
 `electron-resources/rustic-seed/blueprints` folder rather than installing
