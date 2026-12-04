@@ -1,0 +1,92 @@
+# Builds Rustic AI's app store from store/ and publishes it with GitHub
+# Pages, at https://rustic-ai.github.io/rustic-apps/.
+#
+# It publishes after every successful release, so new packages show up at
+# once; on pushes to the default branch that change the store or the trust
+# store; and when run by hand. Pull requests that change the store only
+# build it.
+#
+# It runs after the release workflow (workflow_run) instead of as a job in
+# it, so it deploys from the default branch, which the github-pages
+# environment allows, and the release workflow gains no permissions. This
+# workflow can request an OIDC token for the Pages deployment, but its
+# Sigstore identity (store.yml on a branch) is not the release.yml@refs/tags/*
+# identity trusted-publishers.yaml trusts, so it can't sign trusted packages.
+#
+# Settings this needs (see README, "App store"): Pages with source "GitHub
+# Actions", and ruby/setup-ruby and rustic-ai/rustic-store-kit allowed in
+# the Actions settings.
+name: store
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'store/**'
+      - 'host/trusted-publishers.yaml'
+      - '.github/workflows/store.yml'
+  pull_request:
+    paths:
+      - 'store/**'
+      - 'host/trusted-publishers.yaml'
+      - '.github/workflows/store.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: store-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # After a release, only when it published.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # The default branch's store, not the tag's: store.yaml and the
+      # yanked list are edited there.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # Pin this to a commit of rustic-ai/rustic-store-kit, as the other
+      # actions are.
+      - uses: rustic-ai/rustic-store-kit@v1
+        with:
+          site: store
+          site-url: ${{ steps.pages.outputs.base_url || 'https://rustic-ai.github.io/rustic-apps/' }}
+          # The trust store Studio ships, so the pages call the same
+          # publishers verified that Studio does.
+          trust: host/trusted-publishers.yaml
+          # Every package must be signed by a publisher that file lists; one
+          # that isn't fails the build rather than being listed.
+          require: verified
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # the Pages deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,8 @@
+# Jekyll settings for your store's site. The store's name, description and
+# apps come from store.yaml (through `forge store export`), not from here.
+lang: en
+
+# Links in the site header.
+store_nav:
+  - title: About
+    url: /about/
