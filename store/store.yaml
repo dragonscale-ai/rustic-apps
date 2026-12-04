@@ -5,7 +5,7 @@ schema: 1
 name: Rustic AI apps
 description: Apps made by Rustic AI for Rustic Studio.
 homepage: https://rustic.ai
-url: https://rustic-ai.github.io/rustic-apps/
+url: https://apps.rustic.ai/
 
 packages:
   # Every signed package attached to a release of this repository.

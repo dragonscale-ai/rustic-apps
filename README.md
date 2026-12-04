@@ -5,7 +5,7 @@ Source for Rustic apps that ship as `.rustic` packages. Each folder under
 Studio's **Install app** button, or `forge app install`, installs into Forge.
 
 Signed releases are listed in Rustic AI's app store,
-<https://rustic-ai.github.io/rustic-apps/>, which is built from `store/`
+<https://apps.rustic.ai/>, which is built from `store/`
 after each release (see [App store](#app-store)). Studio adds that store by
 default, so new releases show up in its App Store.
 
@@ -293,7 +293,7 @@ to go back to the latest release.
 ## App store
 
 `store/` is Rustic AI's app store, published with GitHub Pages at
-<https://rustic-ai.github.io/rustic-apps/>. It lists every signed package
+<https://apps.rustic.ai/>. It lists every signed package
 attached to a release of this repository. The store workflow
 (`.github/workflows/store.yml`) builds it with
 [rustic-store-kit](https://github.com/rustic-ai/rustic-store-kit): it runs
@@ -311,9 +311,14 @@ The store workflow always builds `main`'s `store/`. It runs as the last job
 of every release, when a change to `store/` or the trust store is merged to
 `main`, and by hand from the Actions tab.
 
-Repository settings: Pages with source **GitHub Actions**; the
-`github-pages` environment allowing the `main` branch and `v*` tags, since
-the release run at the tag deploys it; and the two actions above allowed.
+Repository settings: Pages with source **GitHub Actions**, custom domain
+`apps.rustic.ai` with **Enforce HTTPS** on; the `github-pages` environment
+allowing the `main` branch and `v*` tags, since the release run at the tag
+deploys it; and the two actions above allowed. The domain needs a CNAME
+record from `apps.rustic.ai` to `rustic-ai.github.io`. The old address,
+`rustic-ai.github.io/rustic-apps/`, redirects to it, but Forge only follows
+catalog redirects that stay on the same host, so Studio uses
+`https://apps.rustic.ai/` directly.
 
 To withdraw a version, add it under `yanked` in `store/store.yaml` and merge
 the pull request; the store republishes on its own. The package stays in
