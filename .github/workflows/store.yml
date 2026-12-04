@@ -1,10 +1,9 @@
 # Builds Rustic AI's app store from store/ and publishes it with GitHub
 # Pages, at https://rustic-ai.github.io/rustic-apps/.
 #
-# It publishes after every successful release, so new packages show up at
-# once; on pushes to the default branch that change the store or the trust
-# store; and when run by hand. Pull requests that change the store only
-# build it.
+# It runs after every successful release, so new packages show up at once,
+# and when run by hand: after changing store/, such as withdrawing a version,
+# run it from the Actions tab to publish the change.
 #
 # It runs after the release workflow (workflow_run) instead of as a job in
 # it, so it deploys from the default branch, which the github-pages
@@ -22,23 +21,12 @@ on:
   workflow_run:
     workflows: [release]
     types: [completed]
-  push:
-    branches: [main]
-    paths:
-      - 'store/**'
-      - 'host/trusted-publishers.yaml'
-      - '.github/workflows/store.yml'
-  pull_request:
-    paths:
-      - 'store/**'
-      - 'host/trusted-publishers.yaml'
-      - '.github/workflows/store.yml'
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: store-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  group: pages
   cancel-in-progress: false
 
 jobs:
@@ -56,13 +44,12 @@ jobs:
           persist-credentials: false
 
       - id: pages
-        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - uses: rustic-ai/rustic-store-kit@82ad4d4866a14bf94a35c5d12926db14bb17395d # main, 2026-12-04, Forge 0.9.1+
         with:
           site: store
-          site-url: ${{ steps.pages.outputs.base_url || 'https://rustic-ai.github.io/rustic-apps/' }}
+          site-url: ${{ steps.pages.outputs.base_url }}
           # The trust store Studio ships, so the pages call the same
           # publishers verified that Studio does.
           trust: host/trusted-publishers.yaml
@@ -70,14 +57,12 @@ jobs:
           # that isn't fails the build rather than being listed.
           require: verified
 
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
