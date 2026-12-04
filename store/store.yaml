@@ -5,6 +5,8 @@ schema: 1
 name: Rustic AI apps
 description: Apps made by Rustic AI for Rustic Studio.
 homepage: https://rustic.ai
+# Rustic's mark, as in Rustic Studio (rustic-ui public/rustic-logo-icon.png).
+icon: assets/store-icon.png
 url: https://apps.rustic.ai/
 
 packages:
