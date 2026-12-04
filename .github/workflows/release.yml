@@ -27,13 +27,16 @@
 #            apps. Packing runs uv, which resolves and downloads packages.
 #   sign     id-token: write only, in the protected `release` environment.
 #            Runs nothing but the Forge CLI on the packed files.
-#            Runs nothing but the Forge CLI on the packed files.
 #   release  contents: write. Attaches the signed packages to a release.
+#   store    actions: write. Starts the store workflow on the default
+#            branch, which publishes the new packages to the app store.
 #
 # Signing happens only in the run at the tag, so the certificate keeps the
 # refs/tags/* identity above. A tag created with the workflow's token doesn't
 # trigger a push, so the tag job starts that run with workflow_dispatch,
-# which the token is allowed to do.
+# which the token is allowed to do. For the same reason the store job starts
+# the store workflow itself: a run started with the workflow's token doesn't
+# trigger workflow_run, so the store can't wait for this workflow to finish.
 #
 # Repository settings this workflow relies on (see README, "Releases"):
 #   - a tag ruleset that stops v* tags from being moved or deleted (anyone
@@ -359,3 +362,20 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.rustic \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --generate-notes
+
+  # Publishes the new packages to the app store. The store deploys from the
+  # default branch, which the github-pages environment allows, so it runs as
+  # its own workflow there rather than as a job at the tag.
+  store:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # start the store workflow
+    steps:
+      - name: Start the store workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+          echo "Started the store workflow on ${DEFAULT_BRANCH} to publish ${GITHUB_REF_NAME}." | tee -a "$GITHUB_STEP_SUMMARY"

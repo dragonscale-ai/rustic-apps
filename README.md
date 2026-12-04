@@ -268,7 +268,8 @@ Steps:
 2. Run the **release** workflow on `main` from the Actions tab, with the
    version or empty for the next patch version.
 3. Another maintainer approves the `sign` job of the run at the tag.
-4. The store workflow then publishes the new packages to the app store.
+4. The release then starts the store workflow, which publishes the new
+   packages to the app store.
 
 ## App store
 
@@ -287,10 +288,11 @@ attached to a release of this repository. The store workflow
   the trust store Studio ships, and the build fails on a package that isn't
   verified.
 
-The workflow publishes after every successful release, and when run by hand
-from the Actions tab. It runs from `main` after the release workflow
-finishes, rather than as a release job, so the release workflow gains no
-permissions and the `github-pages` environment's default branch rule holds.
+The release workflow's last job starts the store workflow on `main`, so
+every release is published to the store; it can also be run by hand from the
+Actions tab. It runs from `main`, rather than as a job in the release run at
+the tag, because the `github-pages` environment only allows the default
+branch.
 
 Repository settings: Pages with source **GitHub Actions**, and the two
 actions above allowed.
