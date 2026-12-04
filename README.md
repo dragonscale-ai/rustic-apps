@@ -274,19 +274,17 @@ attached to a release of this repository. The store workflow
   the trust store Studio ships, and the build fails on a package that isn't
   verified.
 
-The workflow publishes after every successful release, and on pushes to
-`main` that change `store/`, the trust store or the workflow. It can also be
-run by hand. Pull requests that change them only build the store. It runs
-from `main` after the release workflow finishes, rather than as a release
-job, so the release workflow gains no permissions and the `github-pages`
-environment's default branch rule holds.
+The workflow publishes after every successful release, and when run by hand
+from the Actions tab. It runs from `main` after the release workflow
+finishes, rather than as a release job, so the release workflow gains no
+permissions and the `github-pages` environment's default branch rule holds.
 
 Repository settings: Pages with source **GitHub Actions**, and the two
 actions above allowed.
 
-To withdraw a version, add it under `yanked` in `store/store.yaml` and merge
-the pull request. The package stays in its release, and Studio tells people
-running it why it was withdrawn.
+To withdraw a version, add it under `yanked` in `store/store.yaml`, merge
+the pull request, then run the store workflow by hand. The package stays in
+its release, and Studio tells people running it why it was withdrawn.
 
 ## Versions
 
