@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint semantic_memory_assistant.json
 # (seed version label v4).
 schema: 1
-id: ai.dragonscale.rustic-assistant
+id: ai.rustic.rustic-assistant
 version: 4.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Rustic Assistant
   short_description: |-

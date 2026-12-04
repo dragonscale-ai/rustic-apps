@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint paper_banana_guild.json
 # (seed version label v4).
 schema: 1
-id: ai.dragonscale.paper-banana
+id: ai.rustic.paper-banana
 version: 4.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: PaperBanana
   short_description: 'Agentic framework for automated generation of publication-ready academic illustrations.

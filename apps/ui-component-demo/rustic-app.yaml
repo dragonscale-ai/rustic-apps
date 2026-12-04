@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint ui_component_blueprint.json
 # (seed version label v1).
 schema: 1
-id: ai.dragonscale.ui-component-demo
+id: ai.rustic.ui-component-demo
 version: 1.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: UI Component Demo App
   short_description: Demonstrates UI components by sending messages in various formats

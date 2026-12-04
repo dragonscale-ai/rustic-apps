@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint llm_council.json
 # (seed version label v7).
 schema: 1
-id: ai.dragonscale.llm-council
+id: ai.rustic.llm-council
 version: 7.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: LLM Council
   short_description: Don't settle for a single perspective. Get independent answers from multiple AI council
