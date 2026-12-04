@@ -1,0 +1,21 @@
+# Rustic AI's app store. `forge store export` reads this file; the store
+# workflow (.github/workflows/store.yml) builds the site and publishes it
+# with GitHub Pages.
+schema: 1
+name: Rustic AI apps
+description: Apps made by Rustic AI for Rustic Studio.
+homepage: https://rustic.ai
+url: https://rustic-ai.github.io/rustic-apps/
+
+packages:
+  # Every signed package attached to a release of this repository.
+  - github_releases: rustic-ai/rustic-apps
+
+# Link to the release assets instead of copying them into the site.
+host_packages: false
+
+# A version listed here stays in the store but is marked withdrawn, and
+# Studio warns the chats that run it. For example:
+#
+# yanked:
+#   ai.rustic.todo@1.2.0: Loses tasks on restart; use 1.2.1.

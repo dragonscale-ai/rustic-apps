@@ -5,9 +5,9 @@ Source for Rustic apps that ship as `.rustic` packages. Each folder under
 Studio's **Install app** button, or `forge app install`, installs into Forge.
 
 Signed releases are listed in Rustic AI's app store,
-[rustic-ai/rustic-apps-store](https://github.com/rustic-ai/rustic-apps-store),
-published at <https://rustic-ai.github.io/rustic-apps-store/>. Studio adds
-that store by default, so new releases show up in its App Store.
+<https://rustic-ai.github.io/rustic-apps/>, which is built from `store/`
+after each release (see [App store](#app-store)). Studio adds that store by
+default, so new releases show up in its App Store.
 
 The source of every app that ships with Rustic Studio lives here. Studio
 still seeds 12 of them as blueprint JSON from its own
@@ -223,7 +223,8 @@ reviewed code on `main` is signed:
   bypass it.
 - **Actions.** Workflows get a read-only token unless a job asks for more,
   and can't approve pull requests. Only GitHub's own actions and
-  `astral-sh/setup-uv` may run, pinned to a full commit SHA: allow a new
+  `astral-sh/setup-uv`, `ruby/setup-ruby` and `rustic-ai/rustic-store-kit`
+  may run, pinned to a full commit SHA: allow a new
   action in Settings, Actions before using it. Dependabot
   (`.github/dependabot.yml`) proposes updates to the pins. Workflows from
   outside contributors' pull requests wait for a maintainer's approval.
@@ -255,6 +256,37 @@ Steps:
    request to `main`.
 2. Tag the merge commit on `main`: `git tag v1.2.3 && git push origin v1.2.3`.
 3. Another maintainer approves the `sign` job in the Actions tab.
+
+## App store
+
+`store/` is Rustic AI's app store, published with GitHub Pages at
+<https://rustic-ai.github.io/rustic-apps/>. It lists every signed package
+attached to a release of this repository. The store workflow
+(`.github/workflows/store.yml`) builds it with
+[rustic-store-kit](https://github.com/rustic-ai/rustic-store-kit): it runs
+`forge store export`, then Jekyll, and publishes the site.
+
+- `store/store.yaml`: the store's name, where its packages come from, and
+  withdrawn (`yanked`) versions with the reason Studio shows.
+- `store/about.md`, `store/index.md`, `store/_config.yml`: the rest of the
+  site.
+- The pages call a publisher verified using `host/trusted-publishers.yaml`,
+  the trust store Studio ships, and the build fails on a package that isn't
+  verified.
+
+The workflow publishes after every successful release, and on pushes to
+`main` that change `store/`, the trust store or the workflow. It can also be
+run by hand. Pull requests that change them only build the store. It runs
+from `main` after the release workflow finishes, rather than as a release
+job, so the release workflow gains no permissions and the `github-pages`
+environment's default branch rule holds.
+
+Repository settings: Pages with source **GitHub Actions**, and the two
+actions above allowed.
+
+To withdraw a version, add it under `yanked` in `store/store.yaml` and merge
+the pull request. The package stays in its release, and Studio tells people
+running it why it was withdrawn.
 
 ## Versions
 
