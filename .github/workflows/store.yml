@@ -16,7 +16,7 @@
 # release.yml@refs/tags/* identity trusted-publishers.yaml trusts, so it
 # can't sign trusted packages.
 #
-# Settings this needs (see README, "App store"): Pages with source "GitHub
+# Settings this needs (see RELEASING.md, "The app store"): Pages with source "GitHub
 # Actions", the github-pages environment allowing main and v* tags, and
 # ruby/setup-ruby and rustic-ai/rustic-store-kit allowed in the Actions
 # settings.

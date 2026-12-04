@@ -27,7 +27,7 @@
 #                          store/assets/app-icons (needs Node and DiceBear:
 #                          DICEBEAR=../rustic-ui/node_modules)
 #
-# A release publishes each app version once (see README, "Releases"). To
+# A release publishes each app version once (see RELEASING.md). To
 # pack only the apps the next release would publish:
 #   make pack APPS="$(make -s unreleased)"
 #
