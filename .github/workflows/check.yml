@@ -19,9 +19,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Keep in step with FORGE_VERSION in release.yml: the same Forge release
-  # validates and packs here as in a release.
-  FORGE_VERSION: '0.8.4'
+  # The same Forge release validates and packs here as in a release: the
+  # latest, unless the FORGE_VERSION repository variable pins one. Keep the
+  # minimum in step with release.yml.
+  MIN_FORGE_VERSION: '0.9.0'
 
 jobs:
   apps:
@@ -39,7 +40,38 @@ jobs:
           version: '0.13.12'
           enable-cache: false
 
+      # The latest Forge release, unless the FORGE_VERSION repository variable
+      # pins one (Settings, Secrets and variables, Actions, Variables), for
+      # example to hold back a release that breaks packing.
+      - name: Pick the Forge release
+        id: forge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ vars.FORGE_VERSION }}
+        run: |
+          if [ -n "$PINNED" ]; then
+            version="${PINNED#v}"
+            source="pinned by the FORGE_VERSION repository variable"
+          else
+            version="$(gh api repos/rustic-ai/forge/releases/latest --jq .tag_name)"
+            version="${version#v}"
+            source="the latest release"
+          fi
+          if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'${version}' is not a Forge release version"
+            exit 1
+          fi
+          oldest="$(printf '%s\n%s\n' "$MIN_FORGE_VERSION" "$version" | sort -V | head -n 1)"
+          if [ "$oldest" != "$MIN_FORGE_VERSION" ]; then
+            echo "::error::Forge ${version} is older than ${MIN_FORGE_VERSION}, the first release that can pack, sign and verify apps"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Forge ${version} (${source})" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Install Forge
+        env:
+          FORGE_VERSION: ${{ steps.forge.outputs.version }}
         run: |
           dir="${RUNNER_TEMP}/forge"
           tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"

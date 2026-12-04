@@ -228,10 +228,17 @@ reviewed code on `main` is signed:
 The check workflow (`.github/workflows/check.yml`) validates and packs every
 app on each pull request and on `main`.
 
-Both workflows download the Forge CLI release named by `FORGE_VERSION` and
-check it against that release's `checksums.txt`. Keep the two in step. It
-must be a Forge release that has `forge app sign` and
-`forge app verify --require`.
+Both workflows use the latest Forge release, so a new Forge needs no change
+here. A release run picks the version once, in the pack job, and signs with
+the same one. The job summary names the version used. Each download is
+checked against that release's `checksums.txt`. Releases older than
+`MIN_FORGE_VERSION` (0.9.0, the first with `forge app sign` and
+`forge app verify --require`) are refused.
+
+To hold Forge at a version, for example while a new release breaks packing,
+set the repository variable `FORGE_VERSION` (Settings, Secrets and
+variables, Actions, Variables) to it, such as `0.9.0`. Delete the variable
+to go back to the latest release.
 
 Steps:
 
