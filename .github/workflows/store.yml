@@ -1,29 +1,38 @@
-# Builds Rustic AI's app store from store/ and publishes it with GitHub
-# Pages, at https://rustic-ai.github.io/rustic-apps/.
+# Builds Rustic AI's app store from store/ on main and publishes it with
+# GitHub Pages, at https://rustic-ai.github.io/rustic-apps/.
 #
-# The release workflow starts it on the default branch after every release,
-# so new packages show up at once. Run it by hand from the Actions tab after
-# changing store/, such as withdrawing a version.
+# It runs:
+#   - as the last job of every release (release.yml calls it), so new
+#     packages show up at once and a store that fails to build fails the
+#     release;
+#   - on main, when a change to the store's files is merged, such as
+#     withdrawing a version in store/store.yaml;
+#   - by hand, from the Actions tab.
 #
-# It runs on the default branch, which the github-pages environment allows,
-# instead of as a job in the release run at the tag. This workflow can
-# request an OIDC token for the Pages deployment, but its Sigstore identity
-# (store.yml on a branch) is not the release.yml@refs/tags/* identity
-# trusted-publishers.yaml trusts, so it can't sign trusted packages.
+# It always builds main's store/, whichever ref it runs for: store.yaml and
+# the withdrawn versions are edited there.
+#
+# Its OIDC token, for the Pages deployment, names store.yml, not the
+# release.yml@refs/tags/* identity trusted-publishers.yaml trusts, so it
+# can't sign trusted packages.
 #
 # Settings this needs (see README, "App store"): Pages with source "GitHub
-# Actions", and ruby/setup-ruby and rustic-ai/rustic-store-kit allowed in
-# the Actions settings.
+# Actions", the github-pages environment allowing main and v* tags, and
+# ruby/setup-ruby and rustic-ai/rustic-store-kit allowed in the Actions
+# settings.
 name: store
 
 on:
+  workflow_call:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - store/**
+      - host/trusted-publishers.yaml
+      - .github/workflows/store.yml
 
 permissions: {}
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -31,11 +40,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The default branch's store, not the tag's: store.yaml and the
-      # yanked list are edited there.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
 
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -61,6 +69,10 @@ jobs:
     permissions:
       pages: write
       id-token: write # the Pages deployment
+    # One deployment at a time; a newer one waits rather than cancelling.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

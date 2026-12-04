@@ -1,0 +1,84 @@
+# Installs the Forge CLI for the check and release workflows: the latest
+# Forge release, or the one the FORGE_VERSION repository variable pins
+# (Settings, Secrets and variables, Actions, Variables), for example to hold
+# back a release that breaks packing.
+#
+# The archive is checked against the release's checksums.txt, which only
+# proves the download is complete, and against its build provenance
+# attestation, which proves Forge's release workflow built it. 0.9.0
+# predates attestations and gets a warning instead.
+name: Install Forge
+description: Installs a verified Forge CLI and puts it on PATH.
+
+inputs:
+  pinned:
+    description: Forge version to install, such as 0.9.1. Empty for the latest release.
+    required: false
+    default: ''
+
+outputs:
+  version:
+    description: The Forge version installed.
+    value: ${{ steps.pick.outputs.version }}
+  sha256:
+    description: SHA-256 of the archive installed, for a job that installs the same one.
+    value: ${{ steps.install.outputs.sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the Forge release
+      id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PINNED: ${{ inputs.pinned }}
+        # The first release that can pack, sign (`forge app sign --replace`)
+        # and verify (`forge app verify --require`) apps.
+        MIN_FORGE_VERSION: '0.9.0'
+      run: |
+        if [ -n "$PINNED" ]; then
+          version="${PINNED#v}"
+          source="pinned by the FORGE_VERSION repository variable"
+        else
+          version="$(gh api repos/rustic-ai/forge/releases/latest --jq .tag_name)"
+          version="${version#v}"
+          source="the latest release"
+        fi
+        if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          echo "::error::'${version}' is not a Forge release version"
+          exit 1
+        fi
+        oldest="$(printf '%s\n%s\n' "$MIN_FORGE_VERSION" "$version" | sort -V | head -n 1)"
+        if [ "$oldest" != "$MIN_FORGE_VERSION" ]; then
+          echo "::error::Forge ${version} is older than ${MIN_FORGE_VERSION}, the first release that can pack, sign and verify apps"
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "Forge ${version} (${source})" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Install Forge
+      id: install
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FORGE_VERSION: ${{ steps.pick.outputs.version }}
+      run: |
+        dir="${RUNNER_TEMP}/forge"
+        tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
+        base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
+        mkdir -p "$dir/bin"
+        cd "$dir"
+        curl -fsSLO "$base/$tarball"
+        curl -fsSLO "$base/checksums.txt"
+        grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
+        sha256sum -c --ignore-missing checksums.txt
+        if [ "$FORGE_VERSION" = "0.9.0" ]; then
+          echo "::warning::Forge 0.9.0 has no build attestation; it was checked against checksums.txt only"
+        else
+          gh attestation verify "$tarball" --repo rustic-ai/forge \
+            --signer-workflow rustic-ai/forge/.github/workflows/forge-release.yml
+        fi
+        echo "sha256=$(sha256sum "$tarball" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        tar -xzf "$tarball" -C "$dir/bin" forge
+        echo "$dir/bin" >> "$GITHUB_PATH"

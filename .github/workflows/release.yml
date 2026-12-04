@@ -1,56 +1,64 @@
-# Packs, signs and publishes the apps.
+# Publishes the apps whose version no earlier release has published: packs
+# them, signs them, attaches them to a GitHub release and updates the app
+# store.
+#
+# A release never repacks an app version that is already published: every
+# package is signed when it is published, signatures differ every time, and
+# the store refuses two different packages with the same id and version. To
+# publish a change to an app, bump its version (the check workflow fails a
+# pull request that changes a published app without one). A release with
+# nothing new to publish stops before it creates a tag.
 #
 # To release, run this workflow from the Actions tab on main, with the
-# version to release (or none, for the next patch version). That run checks
-# that an administrator started it, creates the v<version> tag on main, and
-# starts this workflow again at the tag, which packs, signs and releases.
-# Pushing a v* tag does the same.
+# release's version (or none, for the next patch version). That run checks
+# what there is to publish and that an administrator started it, creates the
+# v<version> tag on main, and starts this workflow again at the tag, which
+# publishes. Pushing a v* tag does the same.
 #
 # Packages are signed keylessly with Sigstore: the certificate names this
-# workflow at the pushed tag, which is the identity Rustic Studio's
+# workflow at the tag, which is the identity Rustic Studio's
 # trusted-publishers.yaml trusts for ai.rustic.* apps:
 #
 #   issuer:  https://token.actions.githubusercontent.com
 #   subject: https://github.com/rustic-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*
 #
 # Renaming this file or moving the repository changes that identity, so the
-# trust store has to change with it.
+# trust store has to change with it. Signing only happens in the run at the
+# tag. A tag created with the workflow's token doesn't trigger a push, so the
+# tag job starts that run with workflow_dispatch, which the token may do.
 #
-# The work is split so that the signing identity is never available while
-# code from the apps or their packages runs:
+# Jobs, each with only the permissions it needs, so the signing identity is
+# never available while code from the apps or their packages runs:
 #
-#   tag      contents: write and actions: write, only in the run started
-#            from main. Creates the tag and starts the run at the tag.
-#   authorize  actions: read. Finds who started the release and checks
-#            they are an administrator.
-#   pack     contents: read. Checks the tag, then validates and packs the
-#            apps. Packing runs uv, which resolves and downloads packages.
-#   sign     id-token: write only, in the protected `release` environment.
-#            Runs nothing but the Forge CLI on the packed files.
-#   release  contents: write. Attaches the signed packages to a release.
-#   store    actions: write. Starts the store workflow on the default
-#            branch, which publishes the new packages to the app store.
-#
-# Signing happens only in the run at the tag, so the certificate keeps the
-# refs/tags/* identity above. A tag created with the workflow's token doesn't
-# trigger a push, so the tag job starts that run with workflow_dispatch,
-# which the token is allowed to do. For the same reason the store job starts
-# the store workflow itself: a run started with the workflow's token doesn't
-# trigger workflow_run, so the store can't wait for this workflow to finish.
+#   plan       contents: read. Checks that no published app changed without
+#              a version bump, and lists the apps to publish. Both runs.
+#   tag        contents: write, actions: write. Run from main only: checks
+#              that an administrator started it, creates the tag and starts
+#              the run at the tag.
+#   authorize  actions: read. Run at the tag: finds who started the release
+#              and checks they are an administrator.
+#   pack       contents: read. Checks the tag is on main, then validates
+#              every app and packs the planned ones. Packing runs uv, which
+#              resolves and downloads packages.
+#   sign       id-token: write only, in the protected `release` environment.
+#              Runs nothing but the Forge CLI on the packed files.
+#   release    contents: write. Attaches the signed packages to a release.
+#   store      the store workflow (store.yml): builds the app store from
+#              main and deploys it with GitHub Pages. Its OIDC token names
+#              store.yml, not release.yml, so it can't sign trusted packages.
 #
 # Repository settings this workflow relies on (see README, "Releases"):
-#   - a tag ruleset that stops v* tags from being moved or deleted (anyone
-#     with write access can create one, so the authorize job checks who
-#     started the release);
+#   - a tag ruleset that stops v* tags from being moved or deleted;
 #   - an environment named `release` with required reviewers, limited to
-#     v* tags.
+#     v* tags;
+#   - the `github-pages` environment allowing main and v* tags.
 name: release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to release, such as 1.2.3. Leave empty for the next patch version.
+        description: Version of the release, such as 1.2.3. Leave empty for the next patch version.
         required: false
         default: ''
       tag_run_id:
@@ -62,16 +70,48 @@ on:
 
 permissions: {}
 
-env:
-  # The oldest Forge release whose CLI can pack, sign (`forge app sign
-  # --replace`) and verify (`forge app verify --require`). The workflow uses
-  # the latest Forge release; the pack job picks it once, and the sign job
-  # uses the same version.
-  MIN_FORGE_VERSION: '0.9.0'
+# One release at a time from main, so two runs can't pick the same version.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  # Only in a run started from the Actions tab on the default branch.
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The release tags, to compare each published app with.
+          fetch-depth: 0
+
+      - name: Check that published versions haven't changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make check-versions
+
+      - name: List the apps to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apps="$(make -s unreleased | tr '\n' ' ' | sed 's/ *$//')"
+          if [ -z "$apps" ]; then
+            echo "::error::Nothing to release: every app's version is already published. Bump the version of each app to publish in its rustic-app.yaml."
+            exit 1
+          fi
+          echo "apps=${apps}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Apps to publish"
+            printf '%s\n' $apps | sed 's/^/- /'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   tag:
+    needs: plan
     if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -132,17 +172,14 @@ jobs:
 
   # The run at the tag: pushed, or started by the tag job. Anyone with write
   # access can create a v* tag, so this checks that an administrator started
-  # the release before anything else runs.
+  # the release before anything is packed.
   authorize:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       actions: read # the tag job's run
-    outputs:
-      started-by: ${{ steps.starter.outputs.login }}
     steps:
       - name: Find who started the release and check they are an administrator
-        id: starter
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -172,17 +209,16 @@ jobs:
             echo "::error::Only repository administrators can release; ${starter} has ${permission} access"
             exit 1
           fi
-          echo "login=${starter}" >> "$GITHUB_OUTPUT"
           echo "Release ${GITHUB_REF_NAME} started by ${starter}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   pack:
-    needs: authorize
+    needs: [plan, authorize]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       forge-version: ${{ steps.forge.outputs.version }}
-      forge-sha256: ${{ steps.install-forge.outputs.sha256 }}
+      forge-sha256: ${{ steps.forge.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -220,67 +256,17 @@ jobs:
           # A release build doesn't restore caches other workflows wrote.
           enable-cache: false
 
-      # The latest Forge release, unless the FORGE_VERSION repository variable
-      # pins one (Settings, Secrets and variables, Actions, Variables), for
-      # example to hold back a release that breaks packing.
-      - name: Pick the Forge release
-        id: forge
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PINNED: ${{ vars.FORGE_VERSION }}
-        run: |
-          if [ -n "$PINNED" ]; then
-            version="${PINNED#v}"
-            source="pinned by the FORGE_VERSION repository variable"
-          else
-            version="$(gh api repos/rustic-ai/forge/releases/latest --jq .tag_name)"
-            version="${version#v}"
-            source="the latest release"
-          fi
-          if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::'${version}' is not a Forge release version"
-            exit 1
-          fi
-          oldest="$(printf '%s\n%s\n' "$MIN_FORGE_VERSION" "$version" | sort -V | head -n 1)"
-          if [ "$oldest" != "$MIN_FORGE_VERSION" ]; then
-            echo "::error::Forge ${version} is older than ${MIN_FORGE_VERSION}, the first release that can pack, sign and verify apps"
-            exit 1
-          fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "Forge ${version} (${source})" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: forge
+        uses: ./.github/actions/forge
+        with:
+          pinned: ${{ vars.FORGE_VERSION }}
 
-      - name: Install Forge
-        id: install-forge
+      - name: Validate every app, then pack the planned ones with locks and SBOMs
         env:
-          FORGE_VERSION: ${{ steps.forge.outputs.version }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          dir="${RUNNER_TEMP}/forge"
-          tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
-          base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
-          mkdir -p "$dir/bin"
-          cd "$dir"
-          curl -fsSLO "$base/$tarball"
-          curl -fsSLO "$base/checksums.txt"
-          grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
-          sha256sum -c --ignore-missing checksums.txt
-          # Build provenance proves the archive came from Forge's release
-          # workflow; checksums.txt comes from the same release, so it only
-          # proves the download is complete. 0.9.0 predates attestations.
-          if [ "$FORGE_VERSION" = "0.9.0" ]; then
-            echo "::warning::Forge 0.9.0 has no build attestation; it was checked against checksums.txt only"
-          else
-            gh attestation verify "$tarball" --repo rustic-ai/forge \
-              --signer-workflow rustic-ai/forge/.github/workflows/forge-release.yml
-          fi
-          echo "sha256=$(sha256sum "$tarball" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          tar -xzf "$tarball" -C "$dir/bin" forge
-          echo "$dir/bin" >> "$GITHUB_PATH"
-
-      - name: Validate and pack, with locks and SBOMs
+          PLANNED: ${{ needs.plan.outputs.apps }}
         run: |
           make validate
-          make pack
+          make pack APPS="$PLANNED"
           make sbom
 
       - name: Keep the packages for the sign job
@@ -300,6 +286,8 @@ jobs:
     permissions:
       id-token: write # the OIDC token Sigstore signs with
     steps:
+      # No checkout: this job runs nothing from the repository. It installs
+      # the archive the pack job verified, checked by its SHA-256.
       - name: Install Forge
         env:
           FORGE_VERSION: ${{ needs.pack.outputs.forge-version }}
@@ -307,14 +295,9 @@ jobs:
         run: |
           dir="${RUNNER_TEMP}/forge"
           tarball="forge_${FORGE_VERSION}_Linux_x86_64.tar.gz"
-          base="https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}"
           mkdir -p "$dir/bin"
           cd "$dir"
-          curl -fsSLO "$base/$tarball"
-          curl -fsSLO "$base/checksums.txt"
-          grep -q " ${tarball}\$" checksums.txt || { echo "::error::${tarball} is not in checksums.txt"; exit 1; }
-          sha256sum -c --ignore-missing checksums.txt
-          # The same archive the pack job verified, attestation included.
+          curl -fsSLO "https://github.com/rustic-ai/forge/releases/download/v${FORGE_VERSION}/${tarball}"
           echo "${FORGE_SHA256}  ${tarball}" | sha256sum -c -
           tar -xzf "$tarball" -C "$dir/bin" forge
           echo "$dir/bin" >> "$GITHUB_PATH"
@@ -359,23 +342,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          {
+            echo "Apps published in this release:"
+            echo
+            for pkg in dist/*.rustic; do
+              echo "- \`$(basename "$pkg" .rustic)\`"
+            done
+          } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/*.rustic \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$GITHUB_REF_NAME" --generate-notes
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
 
-  # Publishes the new packages to the app store. The store deploys from the
-  # default branch, which the github-pages environment allows, so it runs as
-  # its own workflow there rather than as a job at the tag.
+  # In this run rather than a separate one, so a store that fails to build
+  # fails the release, where it shows, and re-running the job retries it.
   store:
     needs: release
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/store.yml
     permissions:
-      actions: write # start the store workflow
-    steps:
-      - name: Start the store workflow
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
-          echo "Started the store workflow on ${DEFAULT_BRANCH} to publish ${GITHUB_REF_NAME}." | tee -a "$GITHUB_STEP_SUMMARY"
+      contents: read
+      pages: write
+      id-token: write # the Pages deployment

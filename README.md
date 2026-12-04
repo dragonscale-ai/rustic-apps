@@ -152,8 +152,9 @@ A package whose signature doesn't match its contents is refused in every
 mode.
 
 Releases are signed in CI by `.github/workflows/release.yml` with Sigstore:
-pushing a `v*` tag packs every app, signs it with the workflow's own
-identity (no key to keep) and attaches the packages to a GitHub release.
+a release packs each app with a new version, signs it with the workflow's
+own identity at the release tag (no key to keep) and attaches the packages
+to a GitHub release (see [Releases](#releases)).
 Studio's `trusted-publishers.yaml` trusts exactly that workflow on tags, so
 those packages show as "Verified: Rustic AI".
 
@@ -191,23 +192,53 @@ your identity is in its trust store; official releases come from CI.
 
 ## Releases
 
-To release, open the Actions tab, pick **release**, and **Run workflow** on
-`main` with the version to release, or with no version for the next patch
-version (1.0.0 for the first release). That run checks that an administrator
-started it, creates the `v<version>` tag on `main`, and starts the workflow
-again at the tag. Pushing a `v*` tag yourself starts the same run.
+A release publishes the apps whose version no earlier release has
+published. Each app version is published exactly once: packages are signed
+when they are published, signatures differ every time, and the app store
+refuses two different packages with the same id and version. So:
 
-The run at the tag works in three jobs, so the signing identity is never
-available while app code or package installers run:
+- To publish a change to an app, bump `version` in its `rustic-app.yaml`
+  (see [Versions](#versions)).
+- A release packs and signs only the apps with a new version, and leaves
+  every other app as its earlier release published it.
+- A release with nothing new to publish stops before it creates a tag.
+- On every pull request, the check workflow fails if an app changed since
+  a release published its version without a version bump, and its summary
+  lists what the next release would publish. `make unreleased` and
+  `make check-versions` do the same locally (they need `gh`, signed in).
 
-1. **pack** (read-only token, no saved git credentials) checks that the
-   tagged commit is on the default branch, then validates, packs and lists
-   the SBOM of every app.
-2. **sign** (only the OIDC token) waits for approval in the `release`
+Steps:
+
+1. Bump the version of each app to publish and merge the pull request to
+   `main`.
+2. Open the Actions tab, pick **release**, and **Run workflow** on `main`,
+   with the release's version or empty for the next patch version (1.0.0
+   for the first release). The release's version only names the release;
+   each app keeps its own version.
+3. Another maintainer approves the `sign` job of the run at the tag.
+4. The same run publishes the packages to the app store.
+
+The run on `main` lists the apps to publish, checks that an administrator
+started it, creates the `v<version>` tag and starts the workflow again at
+the tag. Pushing a `v*` tag yourself starts that run directly. The run at
+the tag works in jobs with only the permissions each needs, so the signing
+identity is never available while app code or package installers run:
+
+1. **plan** (read-only) checks that no published app changed without a
+   version bump and lists the apps with a new version.
+2. **authorize** finds who started the release and stops unless they are a
+   repository admin.
+3. **pack** (read-only token, no saved git credentials) checks that the
+   tagged commit is on `main`, validates every app, and packs and lists the
+   SBOM of the planned ones.
+4. **sign** (only the OIDC token) waits for approval in the `release`
    environment, then runs only `forge app sign --sigstore --replace` and
    `forge app verify --require verified` against `host/trusted-publishers.yaml`.
-3. **release** (contents write) creates the GitHub release with the signed
-   packages.
+5. **release** (contents write) creates the GitHub release with the signed
+   packages, listing the apps it publishes.
+6. **store** runs the store workflow (see [App store](#app-store)). If the
+   store fails to build, the release run fails, and re-running the failed
+   job retries it.
 
 Anyone with write access can create a `v*` tag, and the workflow file that
 runs is the one at the tagged commit, so the checks below decide what gets
@@ -215,10 +246,9 @@ signed. The repository is set up so that only reviewed code on `main` is
 signed, and only when an admin starts the release and a maintainer
 approves it:
 
-- **Who released.** The `authorize` job of the run at the tag finds who
-  started the release (the person who pushed the tag, or who ran the
-  workflow from the Actions tab) and stops unless they are a repository
-  admin. A tag pushed by anyone else fails there.
+- **Who released.** The `authorize` job stops unless the person who started
+  the release (who pushed the tag, or ran the workflow from the Actions
+  tab) is a repository admin.
 - **Tags.** "Release tags: immutable" stops everyone, admins included, from
   moving or deleting a `v*` tag, so a signed tag always names the commit it
   was signed from. The `pack` job refuses a tag that isn't on `main`. There
@@ -235,41 +265,30 @@ approves it:
 - **Actions.** Workflows get a read-only token unless a job asks for more,
   and can't approve pull requests. Only GitHub's own actions and
   `astral-sh/setup-uv`, `ruby/setup-ruby` and `rustic-ai/rustic-store-kit`
-  may run, pinned to a full commit SHA: allow a new
-  action in Settings, Actions before using it. Dependabot
-  (`.github/dependabot.yml`) proposes updates to the pins. Workflows from
-  outside contributors' pull requests wait for a maintainer's approval.
+  may run, pinned to a full commit SHA: allow a new action in Settings,
+  Actions before using it. Dependabot (`.github/dependabot.yml`) proposes
+  updates to the pins. Workflows from outside contributors' pull requests
+  wait for a maintainer's approval.
 - **Releases** are immutable: once published, their packages can't be
   replaced.
 
-The check workflow (`.github/workflows/check.yml`) validates and packs every
-app on each pull request and on `main`.
+### Forge
 
-Both workflows use the latest Forge release, so a new Forge needs no change
-here. A release run picks the version once, in the pack job, and signs with
-the same one. The job summary names the version used. Each download is
-checked against that release's `checksums.txt` and against its build
-provenance attestation, which proves Forge's release workflow built it
-(`gh attestation verify`; 0.9.0 predates attestations and gets a warning
-instead). The sign job checks that it downloaded the same archive the pack
-job verified. Releases older than
-`MIN_FORGE_VERSION` (0.9.0, the first with `forge app sign` and
-`forge app verify --require`) are refused.
+The check and release workflows install Forge with
+`.github/actions/forge`: the latest Forge release, so a new Forge needs no
+change here. Each download is checked against that release's
+`checksums.txt` and its build provenance attestation, which proves Forge's
+release workflow built it (`gh attestation verify`; 0.9.0 predates
+attestations and gets a warning instead). Releases older than 0.9.0, the
+first with `forge app sign` and `forge app verify --require`, are refused.
+A release run picks the version once, in the pack job, and the sign job
+installs the same archive, checked by its SHA-256. The job summary names
+the version used.
 
 To hold Forge at a version, for example while a new release breaks packing,
 set the repository variable `FORGE_VERSION` (Settings, Secrets and
-variables, Actions, Variables) to it, such as `0.9.0`. Delete the variable
+variables, Actions, Variables) to it, such as `0.9.1`. Delete the variable
 to go back to the latest release.
-
-Steps:
-
-1. Bump `version` in each changed app's `rustic-app.yaml` and merge the pull
-   request to `main`.
-2. Run the **release** workflow on `main` from the Actions tab, with the
-   version or empty for the next patch version.
-3. Another maintainer approves the `sign` job of the run at the tag.
-4. The release then starts the store workflow, which publishes the new
-   packages to the app store.
 
 ## App store
 
@@ -288,23 +307,25 @@ attached to a release of this repository. The store workflow
   the trust store Studio ships, and the build fails on a package that isn't
   verified.
 
-The release workflow's last job starts the store workflow on `main`, so
-every release is published to the store; it can also be run by hand from the
-Actions tab. It runs from `main`, rather than as a job in the release run at
-the tag, because the `github-pages` environment only allows the default
-branch.
+The store workflow always builds `main`'s `store/`. It runs as the last job
+of every release, when a change to `store/` or the trust store is merged to
+`main`, and by hand from the Actions tab.
 
-Repository settings: Pages with source **GitHub Actions**, and the two
-actions above allowed.
+Repository settings: Pages with source **GitHub Actions**; the
+`github-pages` environment allowing the `main` branch and `v*` tags, since
+the release run at the tag deploys it; and the two actions above allowed.
 
-To withdraw a version, add it under `yanked` in `store/store.yaml`, merge
-the pull request, then run the store workflow by hand. The package stays in
+To withdraw a version, add it under `yanked` in `store/store.yaml` and merge
+the pull request; the store republishes on its own. The package stays in
 its release, and Studio tells people running it why it was withdrawn.
 
 ## Versions
 
-Bump `version` in `rustic-app.yaml` for every release. Forge installs each
-version once; installing the same id and version again is refused.
+Bump `version` in an app's `rustic-app.yaml` whenever the app changes: a
+release publishes each app version once, and the check workflow fails a
+pull request that changes a published app without a new version. Forge
+installs each version once too; installing the same id and version again is
+refused.
 
 Installing a newer version doesn't change existing chats: each chat stays on
 the version it was launched from until the person who started it updates it.
