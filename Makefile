@@ -19,6 +19,8 @@
 #                          (needs gh, signed in)
 #   make unreleased        list the apps whose version no release has
 #                          published: what the next release packs
+#   make unlisted          list the apps store/store.yaml leaves out, which
+#                          releases don't pack
 #   make check-versions    fail if an app changed since a release published
 #                          its version, without bumping the version
 #   make store-icons       write the icon Studio draws for each app to
@@ -73,7 +75,7 @@ TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
 # Sets "$@" to the packages in dist/, or fails if there are none.
 PACKAGES = set -- dist/*.rustic; test -e "$$1" || { echo "no packages in dist/: run make pack first" >&2; exit 1; }
 
-.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed releases unreleased check-versions store-icons clean
+.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed releases unreleased unlisted check-versions store-icons clean
 
 validate:
 	@set -e; for app in $(APPS); do "$(FORGE)" app validate "$$app" $(HOST_FLAGS); done
@@ -123,6 +125,9 @@ releases:
 
 unreleased: releases
 	@$(PYTHON) tools/release_plan.py unreleased "$(RELEASES)"
+
+unlisted:
+	@$(PYTHON) tools/release_plan.py unlisted
 
 check-versions: releases
 	@$(PYTHON) tools/release_plan.py check "$(RELEASES)"

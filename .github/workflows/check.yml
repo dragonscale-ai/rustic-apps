@@ -62,6 +62,12 @@ jobs:
               echo "Apps whose version no release has published yet:"
               printf '%s\n' "$apps" | sed 's/^/- /'
             fi
+            unlisted="$(make -s unlisted)"
+            if [ -n "$unlisted" ]; then
+              echo
+              echo "Unlisted in store/store.yaml, so not released or listed:"
+              printf '%s\n' "$unlisted" | sed 's/^/- /'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install uv

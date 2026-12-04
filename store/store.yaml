@@ -21,3 +21,11 @@ host_packages: false
 #
 # yanked:
 #   ai.rustic.todo@1.2.0: Loses tasks on restart; use 1.2.1.
+
+# An app listed here stays in apps/, but releases don't pack it and the
+# store doesn't list it, even versions an earlier release published. People
+# who installed it keep it, without updates. One "<app id>: <reason>" line
+# per app (needs Forge 0.9.2 or later). For example:
+#
+# unlisted:
+#   ai.rustic.ui-component-demo: For trying UI components while developing.

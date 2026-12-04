@@ -202,6 +202,8 @@ refuses two different packages with the same id and version. So:
 - A release packs and signs only the apps with a new version, and leaves
   every other app as its earlier release published it.
 - A release with nothing new to publish stops before it creates a tag.
+- A release never packs an app listed under `unlisted` in
+  `store/store.yaml` (see [App store](#app-store)).
 - On every pull request, the check workflow fails if an app changed since
   a release published its version without a version bump, and its summary
   lists what the next release would publish. `make unreleased` and
@@ -345,6 +347,23 @@ catalog redirects that stay on the same host, so Studio uses
 To withdraw a version, add it under `yanked` in `store/store.yaml` and merge
 the pull request; the store republishes on its own. The package stays in
 its release, and Studio tells people running it why it was withdrawn.
+
+To keep an app in `apps/` without publishing it, add its id under
+`unlisted` in `store/store.yaml`, with the reason, and merge:
+
+```yaml
+unlisted:
+  ai.rustic.ui-component-demo: For trying UI components while developing.
+```
+
+Releases don't pack it (`make unlisted` lists these apps, and the check
+workflow's summary names them), and the store leaves it out, including
+versions an earlier release published: they stay in that release, but
+Studio no longer sees them. People who installed it keep it, without
+updates. The check, `make validate` and `make pack` still cover it. To
+publish it again, remove it from the list; the next release packs it if
+its version hasn't been published. `unlisted` needs Forge 0.9.2 or later,
+which the store workflow uses once it's released.
 
 ## Versions
 
