@@ -195,6 +195,26 @@ Steps:
 Bump `version` in `rustic-app.yaml` for every release. Forge installs each
 version once; installing the same id and version again is refused.
 
+Installing a newer version doesn't change existing chats: each chat stays on
+the version it was launched from until the person who started it updates it.
+New chats use the newest installed version. Agents an update keeps keep their
+memory, so a new version of an agent must read what its earlier versions
+wrote.
+
+Say what changed in `listing.release_notes`. Rustic shows it when people
+install the new version and when they update a chat to it:
+
+```yaml
+listing:
+  name: Starter Chat
+  release_notes: |
+    Answers now cite their sources.
+```
+
+When `release_notes` is set and `engines.forge` isn't, `forge app pack` adds
+`engines.forge: ">=<its own version>"`, so a Forge too old to show the notes
+refuses the package instead of ignoring them.
+
 ## Apps
 
 | App | Id | What it is |
