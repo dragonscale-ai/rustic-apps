@@ -1,0 +1,68 @@
+steps:
+  - agent:
+      name: SERP Agent
+    message_format: rustic_ai.serpapi.agent.SERPResults
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.playwright.agent.WebScrapingRequest
+      expression: '({"id": id, "links": $.results, "output_format": "text/markdown"})'
+  - agent:
+      name: Playwright Agent
+    message_format: rustic_ai.core.agents.commons.media.MediaLink
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.core.agents.indexing.vector_agent.IngestDocuments
+      expression: '{"documents": [$]}'
+  - agent:
+      name: Research Manager
+    message_format: rustic_ai.core.ui_protocol.types.TextFormat
+    destination:
+      topics: user_message_broadcast
+    route_times: 1
+  - agent:
+      name: SERP Agent
+    message_format: rustic_ai.serpapi.agent.SearchError
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/03-serp-agent-searcherror.jsonata
+  - agent:
+      name: Research Manager
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/04-research-manager-errormessage.jsonata
+  - agent:
+      name: Vector Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/05-vector-agent-errormessage.jsonata
+  - agent:
+      name: SERP Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/06-serp-agent-errormessage.jsonata
+  - agent:
+      name: Playwright Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/07-playwright-agent-errormessage.jsonata

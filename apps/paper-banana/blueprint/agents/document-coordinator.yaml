@@ -1,0 +1,15 @@
+id: document_coordinator
+name: Document Coordinator
+description: Accounts for immutable document ingestion outcomes.
+class_name: rustic_ai.uniko_agent.document_coordinator.DocumentCoordinatorAgent
+listen_to_default_topic: false
+additional_topics:
+  - paperbanana.documents.requests
+  - paperbanana.documents.results
+properties:
+  corpus_session_id: corpus:paperbanana:references
+  memory_agent_id: memory_agent
+predicates:
+  coordinate:
+    predicate_type: jsonata_fn
+    expression: $exists(message.session_state.paperbanana_deadline_ms) and $millis() < message.session_state.paperbanana_deadline_ms

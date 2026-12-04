@@ -1,0 +1,180 @@
+steps:
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: paperbanana.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.ui_protocol.types.TextFormat
+    destination:
+      topics: paperbanana.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.ui_protocol.types.FilesWithTextFormat
+    destination:
+      topics: paperbanana.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowRequest
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.documents.requests
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.models.IngestDocumentRequest
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.memory.commands
+  - agent:
+      id: memory_agent
+    message_format: rustic_ai.uniko_agent.models.IngestOutcome
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.documents.results
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowResult
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowError
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.uniko_agent.models.RecallRequest
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.memory.commands
+  - agent:
+      id: memory_agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: memory_agent
+    message_format: rustic_ai.uniko_agent.models.MemoryAgentError
+    route_times: -1
+    process_status: running
+    transformer:
+      style: content_based_router
+      handler: '({''topics'': $.context.document_request_id ? ''paperbanana.documents.results'' : ''paperbanana.results''})'
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    route_times: -1
+    process_status: running
+    transformer:
+      style: content_based_router
+      handler: !code routes/11-paperbanana-coordinator-chatcompletionrequest.jsonata
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.vertexai.agents.image_generation.VertexAiImageGenerationRequest
+    route_times: -1
+    process_status: running
+    destination:
+      topics: VISUALIZER
+  - agent:
+      id: planner_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: planner_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: stylist_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: stylist_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: critic_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: critic_agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: visualizer_agent
+    message_format: rustic_ai.core.agents.commons.image_generation.ImageGenerationResponse
+    route_times: -1
+    process_status: running
+    destination:
+      topics: paperbanana.results
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.showcase.paper_banana_models.PaperBananaResult
+    route_times: -1
+    process_status: completed
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/20-paperbanana-coordinator-paperbananaresult.jsonata
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.showcase.paper_banana_models.PaperBananaError
+    route_times: -1
+    process_status: error
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: ({'format':'rustic_ai.core.ui_protocol.types.TextFormat','payload':{'text':$.payload.message}})
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.showcase.paper_banana_models.PaperBananaResult
+    destination:
+      topics: paperbanana.outcomes
+    route_times: -1
+    process_status: completed
+  - agent:
+      id: paperbanana_coordinator
+    message_format: rustic_ai.showcase.paper_banana_models.PaperBananaError
+    destination:
+      topics: paperbanana.outcomes
+    route_times: -1
+    process_status: error

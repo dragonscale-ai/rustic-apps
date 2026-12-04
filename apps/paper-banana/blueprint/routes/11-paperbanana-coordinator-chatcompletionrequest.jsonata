@@ -1,0 +1,1 @@
+($stage := $.context.paperbanana_stage; {'topics': $stage = 'planner' ? 'PLANNER' : $stage = 'stylist' ? 'STYLIST' : 'CRITIC'})

@@ -1,0 +1,1 @@
+Both agents answer each question, so you can compare them. Tag an agent with @ and its name to ask only that agent. Use /add-agent to add another named model agent; it answers when you tag it.

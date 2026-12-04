@@ -1,0 +1,16 @@
+# App manifest, converted from Studio's seed blueprint semantic_memory_assistant.json
+# (seed version label v4).
+schema: 1
+id: ai.dragonscale.rustic-assistant
+version: 4.0.0
+publisher: Dragonscale
+listing:
+  name: Rustic Assistant
+  short_description: |-
+    A simple assistant you can talk to.
+
+    Get help with questions, ideas, and everyday tasks. It remembers useful details over time and can read web pages and files you share.
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: private
+  intro: !code blueprint/intro.md

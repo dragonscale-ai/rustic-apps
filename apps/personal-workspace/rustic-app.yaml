@@ -1,0 +1,25 @@
+# App manifest, converted from Studio's seed blueprint personal_workspace.json
+# (seed version label v3).
+schema: 1
+id: ai.dragonscale.personal-workspace
+version: 3.0.0
+publisher: Dragonscale
+listing:
+  name: Personal Workspace
+  short_description: Your personal workspace assistant that integrates with Notion and Playwright to help
+    capture web content and create Notion pages. Powered by MCP agents for seamless web scraping and content
+    organization.
+  tags:
+    - MCP
+    - Productivity
+    - Workspace
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: private
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - Scrape https://example.com and create a Notion page
+    - Extract content from a URL and save it to Notion
+    - Navigate to a website and capture the text
+    - Create a Notion page from web content
+    - Browse a URL and summarize it in Notion

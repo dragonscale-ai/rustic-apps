@@ -1,0 +1,9 @@
+name: Vector Agent
+description: An agent that handles document indexing and similarity search using a vector store.
+class_name: rustic_ai.core.agents.indexing.vector_agent.VectorAgent
+additional_topics: []
+properties: {}
+listen_to_default_topic: true
+id: vector_agent
+additional_dependencies:
+  - embeddings

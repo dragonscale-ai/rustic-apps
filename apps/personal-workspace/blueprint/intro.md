@@ -1,0 +1,1 @@
+Welcome to your Personal Workspace! I can help you scrape web content using Playwright and create organized Notion pages. Share a URL and I'll capture the content for you. What would you like to do today?

@@ -1,0 +1,25 @@
+id: content_moderator_agent
+name: Content Moderator
+description: Moderates user input for safety and appropriate content
+class_name: rustic_ai.vertexai.agents.content_moderation.ContentModerationAgent
+additional_topics:
+  - MODERATE
+properties:
+  project_id: null
+  location: null
+  threshold: 0.9
+  categories:
+    - Legal
+    - Public Safety
+    - Toxic
+    - Violent
+listen_to_default_topic: false
+act_only_when_tagged: false
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

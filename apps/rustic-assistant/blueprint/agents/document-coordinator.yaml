@@ -1,0 +1,16 @@
+id: document_coordinator
+name: Document Coordinator
+description: Document Coordinator
+class_name: rustic_ai.uniko_agent.document_coordinator.DocumentCoordinatorAgent
+listen_to_default_topic: false
+additional_topics:
+  - sma.documents.requests
+  - sma.documents.results
+properties:
+  corpus_session_id: corpus:semantic-assistant:references
+  memory_agent_id: document_memory
+  deadline_seconds: 120
+predicates:
+  coordinate:
+    predicate_type: jsonata_fn
+    expression: !code memory-assistant-invoke-llm.jsonata

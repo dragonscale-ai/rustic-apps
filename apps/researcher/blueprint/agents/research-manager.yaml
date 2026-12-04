@@ -1,0 +1,11 @@
+name: Research Manager
+description: A manager for the research process
+class_name: rustic_ai.research_manager.agent.ResearchManager
+additional_topics: []
+properties:
+  serp_results: 5
+  vector_results: 5
+  max_serp_attempts: 2
+  context_max: 100000
+listen_to_default_topic: true
+id: research_manager

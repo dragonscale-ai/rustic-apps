@@ -1,0 +1,10 @@
+id: synthesis_agent
+name: Synthesis Agent
+description: Synthesizes research findings and generates comprehensive answers
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - synthesis_agent
+listen_to_default_topic: false
+properties:
+  max_tokens: '64000'
+  default_system_prompt: !code ../../prompts/synthesis-agent.md

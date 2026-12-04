@@ -1,0 +1,12 @@
+# App manifest, converted from Studio's seed blueprint researcher.json
+# (seed version label v5).
+schema: 1
+id: ai.dragonscale.researcher
+version: 5.0.0
+publisher: Dragonscale
+listing:
+  name: Researcher
+  short_description: This app researches on your behalf and leverages that knowledge to answer your questions.
+  category: Research
+blueprint:
+  entry: blueprint/guild.yaml

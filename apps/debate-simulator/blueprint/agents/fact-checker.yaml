@@ -1,0 +1,9 @@
+id: fact_checker
+name: Fact Checker Agent
+description: Checks the facts of the statements.
+class_name: rustic_ai.fact_checker.agent.FactCheckerAgent
+properties: {}
+additional_topics:
+  - debate_actor_1
+  - debate_actor_2
+listen_to_default_topic: false

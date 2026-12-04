@@ -1,0 +1,22 @@
+id: codex_enrichment_llm
+name: Codex Enrichment LLM
+description: LLM agent that generates rich dataset metadata for Codex-style enrichment
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - enrichment_requests
+properties:
+  default_system_prompt: !code ../../prompts/codex-enrichment-llm.md
+  temperature: 0.3
+listen_to_default_topic: false
+act_only_when_tagged: false
+predicates: {}
+dependency_map: {}
+additional_dependencies: []
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

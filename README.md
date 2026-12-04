@@ -4,8 +4,12 @@ Source for Rustic apps that ship as `.rustic` packages. Each folder under
 `apps/` is one app. `forge app pack` turns it into a package that Rustic
 Studio's **Install app** button, or `forge app install`, installs into Forge.
 
-The apps that ship with Studio today are seeded from its own
-`electron-resources/rustic-seed` folder and are not part of this repo.
+The source of every app that ships with Rustic Studio lives here. Studio
+still seeds 12 of them as blueprint JSON from its own
+`electron-resources/rustic-seed/blueprints` folder rather than installing
+packages, because bundled packages must be signed by a trusted publisher
+and none can sign them yet. Until it switches, those JSON files are built
+from the sources here: see [Studio's seed blueprints](#studios-seed-blueprints).
 
 ## Layout
 
@@ -79,7 +83,34 @@ files, override the variables, for example
 (several dependency files are allowed, highest priority first).
 
 A warning that the `llm` profile isn't in the dependency config is expected:
-Studio creates that profile at runtime from the model the user picks.
+Studio creates that profile at runtime from the model the user picks. So
+are warnings about the local model profiles Multi-LLM Guild and Uniko
+Research Guild default to (`llm_local_qwen3_5_*`, `uniko_local_bge_small`),
+which Studio also adds at runtime.
+
+## Studio's seed blueprints
+
+`studio-seed.json` maps each app Studio still seeds to its file in
+`rustic-ui/electron-resources/rustic-seed/blueprints`. Change the app here,
+then write the seed file and copy it to Studio in the same change:
+
+```bash
+make seed                 # writes build/seed/<file>.json for every seeded app
+make check-seed           # fails if Studio's files differ from the apps
+make check-seed STUDIO_SEED=~/src/rustic-ui/electron-resources/rustic-seed/blueprints
+```
+
+Both pack the apps without locks into `build/seed-packages` (never `dist/`)
+and read `blueprint.json` from each package. Studio labels seed versions
+`vN`, so version `N.0.0` here is written as `vN`; Studio uses the label and
+the name to tell whether a blueprint is already seeded, so bump the major
+version when a seeded app changes. A blueprint with no exposure counts as
+`private`, as Forge stores it.
+
+The apps were converted from those JSON files once: prompts longer than a
+few lines went to `prompts/`, and JSONata handlers to
+`blueprint/routes/<step>-<agent>-<message>.jsonata`. `make check-seed`
+showed every converted blueprint identical to the original.
 
 ## Locks and SBOM
 
@@ -220,3 +251,15 @@ refuses the package instead of ignoring them.
 | App | Id | What it is |
 | --- | --- | --- |
 | Starter Chat | `ai.dragonscale.starter-chat` | One assistant on the model you pick. A starting point for new apps. |
+| Data Analyst Assistant | `ai.dragonscale.data-analyst` | Analyses uploaded CSV files with a ReAct agent. Seeded by Studio from `react_data_analyst.json`. |
+| Debate Simulator | `ai.dragonscale.debate-simulator` | Two AI actors debate a topic while a third checks facts. Seeded by Studio from `debate_simulator_blueprint.json`. |
+| LLM Council | `ai.dragonscale.llm-council` | Several models answer, review each other, and a chair combines them. Seeded by Studio from `llm_council.json`. |
+| Multi-LLM Guild | `ai.dragonscale.multi-llm` | Compares answers from the model profiles you configure. Seeded by Studio from `multi_llm_blueprint.json`. |
+| PaperBanana | `ai.dragonscale.paper-banana` | Generates academic illustrations for papers. Seeded by Studio from `paper_banana_guild.json`. |
+| Personal Workspace | `ai.dragonscale.personal-workspace` | Captures web pages into Notion through MCP agents. Seeded by Studio from `personal_workspace.json`. |
+| Researcher | `ai.dragonscale.researcher` | Researches a question on the web and answers from what it found. Seeded by Studio from `researcher.json`. |
+| Rustic Assistant | `ai.dragonscale.rustic-assistant` | An assistant that remembers useful details and reads pages and files you share. Seeded by Studio from `semantic_memory_assistant.json`. |
+| Simple Echo | `ai.dragonscale.simple-echo` | Repeats your messages. A test app. Seeded by Studio from `echo_app.json`. |
+| Todo Guild | `ai.dragonscale.todo` | Manages tasks, and takes tasks other chats delegate. Seeded by Studio from `todo_blueprint.json`. |
+| UI Component Demo App | `ai.dragonscale.ui-component-demo` | Sends messages in each UI format. A test app. Seeded by Studio from `ui_component_blueprint.json`. |
+| Uniko Research Guild | `ai.dragonscale.uniko-research` | Research with persistent memory in Uniko. Seeded by Studio from `uniko_research_guild.json`. |

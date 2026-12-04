@@ -1,0 +1,20 @@
+id: document_memory
+name: Reference Memory
+description: Reference Memory
+class_name: rustic_ai.uniko_agent.agent.MemoryAgent
+listen_to_default_topic: false
+additional_topics:
+  - sma.memory.commands
+properties:
+  scope_producers:
+    - document_coordinator
+  allowed_record_producers:
+    external_evidence:
+      - document_coordinator
+predicates:
+  ingest_document:
+    predicate_type: jsonata_fn
+    expression: !code document-memory-ingest-document.jsonata
+  recall_knowledge:
+    predicate_type: jsonata_fn
+    expression: !code document-memory-ingest-document.jsonata

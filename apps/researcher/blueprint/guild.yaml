@@ -1,0 +1,18 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: Research Guild
+description: A guild to research stuff
+properties: {}
+agents:
+  - !include agents/research-manager.yaml
+  - !include agents/vector-agent.yaml
+  - !include agents/serp-agent.yaml
+  - !include agents/playwright-agent.yaml
+routes: !include routes.yaml
+configuration:
+  research_manager_llm: llm
+  vector_agent_vectorstore: vectorstore
+  vector_agent_filesystem: filesystem_sync
+  vector_agent_textsplitter: textsplitter_compact
+  playwright_agent_filesystem: filesystem
+  serp_agent_search: search
+configuration_schema: !include launch-form.yaml

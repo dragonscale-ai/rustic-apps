@@ -1,0 +1,185 @@
+steps:
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: ORCHESTRATE
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.AddTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.ListTasksRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.GetTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.UpdateStatusRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.DeleteTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.NextTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.UpdateTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.AddTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.ListTasksRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.GetTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.UpdateStatusRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.DeleteTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.NextTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Gateway
+    message_format: rustic_ai.core.agents.planners.todolist_agent.UpdateTaskRequest
+    destination:
+      topics: TODO
+    route_times: -1
+  - agent:
+      name: Task Orchestrator
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/15-task-orchestrator-chatcompletionresponse.jsonata
+    process_status: completed
+    route_times: -1
+  - agent:
+      name: Todo Agent
+    message_format: rustic_ai.core.agents.planners.todolist_agent.ListTasksResponse
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/16-todo-agent-listtasksresponse.jsonata
+    process_status: completed
+    route_times: -1
+  - agent:
+      name: Todo Agent
+    message_format: rustic_ai.core.agents.planners.todolist_agent.GetTaskResponse
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/17-todo-agent-gettaskresponse.jsonata
+    process_status: completed
+    route_times: -1
+  - agent:
+      name: Todo Agent
+    message_format: rustic_ai.core.agents.planners.todolist_agent.TaskCompletedEvent
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/18-todo-agent-taskcompletedevent.jsonata
+    process_status: completed
+    route_times: -1
+  - agent:
+      name: Todo Agent
+    message_format: rustic_ai.core.agents.planners.todolist_agent.TaskUnblockedEvent
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/19-todo-agent-taskunblockedevent.jsonata
+    process_status: completed
+    route_times: -1
+  - agent:
+      name: Todo Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination:
+      topics: user_message_broadcast
+    transformer:
+      style: content_based_router
+      handler: !code routes/20-todo-agent-errormessage.jsonata
+    process_status: error
+    route_times: -1
+  - agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/21-llmagent-chatcompletionerror.jsonata
+    process_status: error
+  - description: Todo Agent reply to an orchestrator call -> back to the orchestrator
+    agent:
+      name: Todo Agent
+    origin_filter:
+      origin_sender:
+        name: Task Orchestrator
+    destination:
+      topics: ORCHESTRATE
+    route_times: 6
+    transformer:
+      style: content_based_router
+      handler: !code routes/22-todo-agent.jsonata
+  - description: Todo Agent change made for the orchestrator -> confirmation in the chat
+    agent:
+      name: Todo Agent
+    origin_filter:
+      origin_sender:
+        name: Task Orchestrator
+    message_format: rustic_ai.core.agents.planners.todolist_agent.TaskChangedResponse
+    destination:
+      topics: user_message_broadcast
+    process_status: completed
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/23-todo-agent-taskchangedresponse.jsonata

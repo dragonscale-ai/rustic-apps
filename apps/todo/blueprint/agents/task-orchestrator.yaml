@@ -1,0 +1,46 @@
+id: task_orchestrator
+name: Task Orchestrator
+description: Interprets user requests and manages tasks using tools
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - ORCHESTRATE
+properties:
+  default_system_prompt: !code ../../prompts/task-orchestrator.md
+  send_response: true
+  llm_request_wrappers:
+    - kind: rustic_ai.llm_agent.memories.history_memories_store.HistoryBasedMemoriesStore
+    - kind: rustic_ai.llm_agent.tools.tools_manager_plugin.ToolsManagerPlugin
+      depends_on: []
+      toolset:
+        kind: rustic_ai.llm_agent.tools.tools_manager_plugin.ToolspecsListProvider
+        additional_system_prompt: null
+        tools:
+          - name: add_task
+            description: Add a new task to the todo list. Requires id (unique task ID like 'task_abc123'),
+              todo (task description), and optionally start_time and deadline (the user's own words, such
+              as "friday" or "tomorrow 9am"), depends_on (list of task IDs this depends on), correlation_id,
+              and metadata.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.AddTaskRequest
+          - name: list_tasks
+            description: List all tasks or filter by status. Set status to 'pending', 'in_progress', 'blocked',
+              'done', 'overdue', 'all', or null for all tasks.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.ListTasksRequest
+          - name: get_task
+            description: Get details of a specific task by its ID.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.GetTaskRequest
+          - name: update_status
+            description: Update the status of a task. Use status 'done' to mark complete, 'in_progress'
+              to start working, 'blocked' if waiting on something, or 'pending' to reset.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.UpdateStatusRequest
+          - name: delete_task
+            description: Delete a task from the todo list by its ID.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.DeleteTaskRequest
+          - name: next_task
+            description: Get the next pending task to work on. Set sort_by to 'start_time' or 'deadline'
+              to determine priority.
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.NextTaskRequest
+          - name: update_task
+            description: Update task details. Provide the task ID and any fields to update (todo, start_time,
+              deadline, depends_on).
+            parameter_class: rustic_ai.core.agents.planners.todolist_agent.UpdateTaskRequest
+listen_to_default_topic: false

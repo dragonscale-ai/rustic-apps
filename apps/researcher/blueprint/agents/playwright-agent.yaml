@@ -1,0 +1,7 @@
+name: Playwright Agent
+description: An agent that handles web scraping using Playwright
+class_name: rustic_ai.playwright.agent.PlaywrightScraperAgent
+additional_topics: []
+properties: {}
+listen_to_default_topic: true
+id: playwright_agent

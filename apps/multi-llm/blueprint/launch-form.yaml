@@ -1,0 +1,166 @@
+# The form shown when the app is launched.
+type: object
+properties:
+  model_1:
+    type: string
+    title: Model 1
+    description: LLM profile used by Model 1.
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: model-agent-1
+        dependency_key: llm
+  model_1_name:
+    type: string
+    title: Model 1 agent name
+    description: A unique name used to address this agent.
+    default: Model 1
+    minLength: 1
+    maxLength: 64
+    pattern: \S
+    x-rustic-field:
+      different_from: model_2_name
+  model_1_system_prompt:
+    type: string
+    title: Model 1 instructions
+    description: Instructions that control how this agent responds.
+    default: Answer the user's request clearly. You are one of several models in a multi-model comparison.
+    minLength: 1
+    maxLength: 4000
+  model_2:
+    type: string
+    title: Model 2
+    description: LLM profile used by Model 2.
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: model-agent-2
+        dependency_key: llm
+  model_2_name:
+    type: string
+    title: Model 2 agent name
+    description: A unique name used to address this agent.
+    default: Model 2
+    minLength: 1
+    maxLength: 64
+    pattern: \S
+    x-rustic-field:
+      different_from: model_1_name
+  model_2_system_prompt:
+    type: string
+    title: Model 2 instructions
+    description: Instructions that control how this agent responds.
+    default: Answer the user's request clearly. You are one of several models in a multi-model comparison.
+    minLength: 1
+    maxLength: 4000
+  dynamic_models:
+    type: array
+    title: Models available to add later
+    description: Models you can choose from when you add an agent with /add-agent. They can include the
+      models above.
+    items:
+      oneOf:
+        - type: string
+        - type: object
+          properties:
+            key:
+              type: string
+              minLength: 1
+            display_name:
+              type: string
+            description:
+              type: string
+            provided_type:
+              type: string
+            provider:
+              type: string
+            capabilities:
+              type: array
+              items:
+                type: string
+            aliases:
+              type: array
+              items:
+                type: string
+            availability:
+              type: object
+              properties:
+                status:
+                  type: string
+                reasons:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - status
+                - reasons
+              additionalProperties: false
+          required:
+            - key
+            - display_name
+            - provided_type
+            - capabilities
+            - aliases
+            - availability
+          additionalProperties: false
+    uniqueItems: true
+    minItems: 1
+    x-rustic-profile:
+      selection: multiple
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: runtime_catalog
+        catalog_key: dynamic_models
+        dependency_key: llm
+  model_agent_1_filesystem:
+    type: string
+    title: Model 1 file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: model-agent-1
+        dependency_key: filesystem
+  model_agent_2_filesystem:
+    type: string
+    title: Model 2 file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: model-agent-2
+        dependency_key: filesystem
+required:
+  - model_1
+  - model_1_name
+  - model_1_system_prompt
+  - model_2
+  - model_2_name
+  - model_2_system_prompt
+  - dynamic_models
+  - model_agent_1_filesystem
+  - model_agent_2_filesystem
+additionalProperties: false

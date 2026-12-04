@@ -1,0 +1,87 @@
+steps:
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: react_data_analyst
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer: null
+    guild_state_update: null
+  - agent:
+      id: null
+      name: Data Analyst Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: true
+    route_times: -1
+    transformer: null
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: Send analysis results back to user
+  - agent:
+      id: null
+      name: Data Analyst Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.pandas_analyst.enrichment.models.DatasetLoadedEvent
+    destination:
+      topics: enrichment_requests
+      recipient_list: []
+      priority: null
+    mark_forwarded: true
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+      expression: !code routes/02-data-analyst-agent-datasetloadedevent.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Transform DatasetLoadedEvent to ChatCompletionRequest for enrichment LLM
+  - agent:
+      id: null
+      name: Codex Enrichment LLM
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: enrichment_results
+      recipient_list: []
+      priority: null
+    mark_forwarded: true
+    route_times: -1
+    transformer: null
+    agent_state_update: null
+    guild_state_update:
+      expression_type: jsonata
+      update_format: json-merge-patch
+      state_update: !code routes/03-codex-enrichment-llm-chatcompletionresponse-guild-state.jsonata
+    process_status: completed
+    reason: Store enrichment response in guild state
+  - agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/04-llmagent-chatcompletionerror.jsonata
+    process_status: error
+  - agent_type: rustic_ai.llm_agent.react.react_agent.ReActAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/04-llmagent-chatcompletionerror.jsonata
+    process_status: error

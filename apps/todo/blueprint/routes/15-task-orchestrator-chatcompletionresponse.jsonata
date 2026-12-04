@@ -1,0 +1,1 @@
+$count($.payload.choices[0].message.tool_calls) > 0 ? null : (($content := $.payload.choices[0].message.content; $content ? {"format": "MarkdownFormat", "payload": {"text": $content}} : null))

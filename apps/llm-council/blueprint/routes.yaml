@@ -1,0 +1,151 @@
+steps:
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: COUNCIL_OPINION
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer:
+      style: content_based_router
+      handler: '({"context": {"council_query": $.payload.messages[0].content[0].text, "council_correlation_id":
+        $string($.origin.id)}})'
+    agent_state_update: null
+    process_status: null
+    reason: 'Stage 1: Send user query to all council members for initial opinions'
+    guild_state_update: null
+  - agent: null
+    agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    method_name: null
+    origin_filter:
+      origin_topic: COUNCIL_OPINION
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: AGGREGATE_OPINIONS
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 3
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/01-llmagent-chatcompletionresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Route opinion responses to Opinion Aggregator
+  - agent: null
+    agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    method_name: null
+    origin_filter:
+      origin_topic: COUNCIL_OPINION
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 3
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/02-llmagent-chatcompletionresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Display individual council member opinions to user
+  - agent:
+      id: null
+      name: Opinion Aggregator
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.agents.eip.aggregating_agent.AggregatedMessages
+    destination:
+      topics: COUNCIL_REVIEW
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/03-opinion-aggregator-aggregatedmessages.jsonata
+    agent_state_update: null
+    process_status: null
+    reason: 'Stage 2: Send aggregated opinions to all council members for peer review'
+    guild_state_update: null
+  - agent: null
+    agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    method_name: null
+    origin_filter:
+      origin_topic: COUNCIL_REVIEW
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: AGGREGATE_REVIEWS
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 3
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/04-llmagent-chatcompletionresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Route review responses to Review Aggregator
+  - agent:
+      id: null
+      name: Review Aggregator
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.agents.eip.aggregating_agent.AggregatedMessages
+    destination:
+      topics: CHAIRMAN_COMPILE
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/05-review-aggregator-aggregatedmessages.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: 'Stage 3: Send all opinions and reviews to the Chair'
+  - agent:
+      id: null
+      name: The Chair
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/06-the-chair-chatcompletionresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: Send the Chair's final response to user
+  - agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/07-llmagent-chatcompletionerror.jsonata
+    process_status: error

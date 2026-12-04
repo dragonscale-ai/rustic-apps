@@ -1,0 +1,8 @@
+name: Echo Agent
+description: An agent that echoes every message it receives—word for word.
+class_name: rustic_ai.core.agents.testutils.echo_agent.EchoAgent
+additional_topics:
+  - echo_topic
+properties: {}
+listen_to_default_topic: false
+act_only_when_tagged: false

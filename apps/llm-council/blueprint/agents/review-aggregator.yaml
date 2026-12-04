@@ -1,0 +1,17 @@
+id: review_aggregator
+name: Review Aggregator
+description: Aggregates all reviews from council members
+class_name: rustic_ai.core.agents.eip.aggregating_agent.AggregatingAgent
+additional_topics:
+  - AGGREGATE_REVIEWS
+properties:
+  correlation_location: payload
+  correlation_id_path: correlation_id
+  collector:
+    collector_type: dict
+    key_field: id
+  aggregator:
+    aggregation_check: count
+    count: 3
+listen_to_default_topic: false
+act_only_when_tagged: false

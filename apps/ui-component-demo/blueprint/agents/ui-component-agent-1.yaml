@@ -1,0 +1,8 @@
+name: ui_component_agent_1
+description: UI Component Demo Agent
+class_name: rustic_ai.core.agents.testutils.ui_component_agent.UiComponentAgent
+additional_topics:
+  - ui_component_topic
+properties: {}
+listen_to_default_topic: false
+act_only_when_tagged: false

@@ -1,0 +1,90 @@
+# The form shown when the app is launched.
+type: object
+properties:
+  memory_agent_uniko:
+    type: string
+    title: Uniko memory profile
+    description: Where Uniko stores memory and which embedding model it uses.
+    default: uniko_local_bge_small
+    x-rustic-profile:
+      selection: single
+      required_type: uniko._uniko.Agent
+      filters:
+        capabilities:
+          - memory
+      target:
+        kind: agent_dependency
+        agent_id: memory_agent
+        dependency_key: uniko
+  synthesis_agent_llm:
+    type: string
+    title: Synthesis Agent model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: synthesis_agent
+        dependency_key: llm
+  query_agent_llm:
+    type: string
+    title: Query Agent model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: query_agent
+        dependency_key: llm
+  question_context_agent_llm:
+    type: string
+    title: Context Model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: question_context_agent
+        dependency_key: llm
+  max_research_attempts:
+    type: integer
+    title: Maximum web search attempts
+    description: How many different search strategies may be tried before returning an inconclusive result.
+    default: 3
+    minimum: 1
+    maximum: 5
+  serp_agent_search:
+    type: string
+    title: Search provider
+    description: How the guild searches the web. The local browser needs no API key.
+    default: search
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.serpapi.search.SearchProvider
+      filters:
+        capabilities:
+          - web-search
+      target:
+        kind: agent_dependency
+        agent_id: serp_agent
+        dependency_key: search
+additionalProperties: false
+required:
+  - memory_agent_uniko
+  - synthesis_agent_llm
+  - query_agent_llm
+  - question_context_agent_llm
+  - max_research_attempts
+  - serp_agent_search

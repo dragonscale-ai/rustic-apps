@@ -1,0 +1,7 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: UI Component Demo App
+description: A guild that demonstrates the models corresponding to UI components
+properties: {}
+agents:
+  - !include agents/ui-component-agent-1.yaml
+routes: !include routes.yaml

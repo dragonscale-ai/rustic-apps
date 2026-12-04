@@ -1,0 +1,199 @@
+steps:
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: sma.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.ui_protocol.types.TextFormat
+    destination:
+      topics: sma.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.ui_protocol.types.FilesWithTextFormat
+    destination:
+      topics: sma.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: sma.assistant.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.playwright.agent.WebScrapingRequest
+    destination:
+      topics: sma.scrape.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowRequest
+    destination:
+      topics: sma.documents.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.uniko_agent.conversation.CommitConversationRequest
+    destination:
+      topics: sma.commit.requests
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: memory_assistant
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: memory_assistant
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: memory_assistant
+    message_format: rustic_ai.uniko_agent.conversation.ConversationMemoryCommitted
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: memory_assistant
+    message_format: rustic_ai.uniko_agent.conversation.ConversationMemoryError
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: playwright_agent
+    message_format: rustic_ai.playwright.agent.WebScrapingCompleted
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: playwright_agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.models.IngestDocumentRequest
+    destination:
+      topics: sma.memory.commands
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.models.RecallRequest
+    destination:
+      topics: sma.memory.commands
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_memory
+    message_format: rustic_ai.uniko_agent.models.IngestOutcome
+    destination:
+      topics: sma.documents.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_memory
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination:
+      topics: sma.documents.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_memory
+    message_format: rustic_ai.uniko_agent.models.MemoryAgentError
+    destination:
+      topics: sma.documents.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowResult
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: document_coordinator
+    message_format: rustic_ai.uniko_agent.document_models.DocumentWorkflowError
+    destination:
+      topics: sma.results
+    mark_forwarded: true
+    route_times: -1
+    process_status: running
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.showcase.semantic_memory_models.SemanticMemoryAssistantResult
+    destination:
+      topics: user_message_broadcast
+    mark_forwarded: true
+    route_times: -1
+    process_status: completed
+    transformer:
+      style: content_based_router
+      handler: !code routes/20-semantic-memory-coordinator-semanticmemoryassistantresult.jsonata
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.showcase.semantic_memory_models.SemanticMemoryAssistantResult
+    destination:
+      topics: sma.outcomes
+    mark_forwarded: true
+    route_times: -1
+    process_status: completed
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.showcase.semantic_memory_models.SemanticMemoryAssistantError
+    destination:
+      topics: user_message_broadcast
+    mark_forwarded: true
+    route_times: -1
+    process_status: error
+    transformer:
+      style: content_based_router
+      handler: ({'format':'rustic_ai.core.ui_protocol.types.TextFormat','payload':{'text':$.payload.message}})
+  - agent:
+      id: semantic_memory_coordinator
+    message_format: rustic_ai.showcase.semantic_memory_models.SemanticMemoryAssistantError
+    destination:
+      topics: sma.outcomes
+    mark_forwarded: true
+    route_times: -1
+    process_status: error

@@ -1,0 +1,8 @@
+id: retry_relay
+name: Retry Relay
+description: Returns corrective retries to the agent that asked for them
+class_name: rustic_ai.core.agents.testutils.echo_agent.EchoAgent
+additional_topics:
+  - research_retry
+properties: {}
+listen_to_default_topic: false

@@ -1,0 +1,11 @@
+id: actor_2_agent
+name: '{{ actor_2 }}'
+description: Second debater
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - debate_actor_2
+properties:
+  default_system_prompt: !code ../../prompts/actor-2-agent.md
+  send_response: true
+listen_to_default_topic: false
+act_only_when_tagged: false

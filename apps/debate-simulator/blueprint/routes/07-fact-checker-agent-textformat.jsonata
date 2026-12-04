@@ -1,0 +1,1 @@
+({"format": "updateMarkdownFormat", "payload": {"title": "Fact checks", "text": $join($append($.guild_state.claims, $.payload.text), "<br>"), "updateId": "fact_checks_" & $string($.guild_state.debate_id), "updateType": "replace", "pinToBoard": true}})

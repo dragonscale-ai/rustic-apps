@@ -1,0 +1,14 @@
+id: splitter_agent
+name: Splitter Agent
+description: Splits generated queries into individual search requests
+class_name: rustic_ai.core.agents.eip.splitter_agent.SplitterAgent
+additional_topics:
+  - splitter_agent
+properties:
+  splitter:
+    split_type: list
+    field_name: queries
+  format_selector:
+    strategy: fixed
+    fixed_format: generic_json
+listen_to_default_topic: false

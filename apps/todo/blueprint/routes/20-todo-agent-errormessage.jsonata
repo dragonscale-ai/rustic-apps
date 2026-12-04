@@ -1,0 +1,1 @@
+($.origin.sender.name = 'Task Orchestrator' and $not($.payload.refresh = true)) ? null : (({"format": "rustic_ai.core.ui_protocol.types.TextFormat", "payload": {"text": "Your tasks weren't changed: " & $string($.payload.error_message)}}))

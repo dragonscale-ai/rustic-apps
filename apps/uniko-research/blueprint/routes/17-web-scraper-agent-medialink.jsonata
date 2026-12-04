@@ -1,0 +1,1 @@
+({"topics": "memory_ingest", "format": "rustic_ai.uniko_agent.models.IngestDocumentRequest", "payload": {"record_id": "web:" & $.payload.id, "session_id": "corpus:uniko-research:evidence", "media_link": $.payload}, "context": $merge([$.context, {"scrape_batch_id": $.payload.metadata.request_id, "document_id": $.payload.id}])})

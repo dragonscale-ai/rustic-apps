@@ -1,0 +1,23 @@
+# App manifest, converted from Studio's seed blueprint uniko_research_guild.json
+# (seed version label v12).
+schema: 1
+id: ai.dragonscale.uniko-research
+version: 12.0.0
+publisher: Dragonscale
+listing:
+  name: Uniko Research Guild
+  short_description: Advanced research guild with persistent memory using Uniko cognitive memory system,
+    combining KB search, web scraping, and intelligent memory management.
+  tags:
+    - research
+    - memory
+    - uniko
+    - knowledge-base
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: public
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - Research recent developments in quantum computing
+    - Find information about sustainable energy solutions
+    - What have I previously researched about AI?

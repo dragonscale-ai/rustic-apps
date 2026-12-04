@@ -1,0 +1,10 @@
+id: query_agent
+name: Query Agent
+description: Generates optimized search queries using LLM for comprehensive research coverage
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - query_agent
+listen_to_default_topic: false
+properties:
+  max_tokens: '64000'
+  default_system_prompt: !code ../../prompts/query-agent.md

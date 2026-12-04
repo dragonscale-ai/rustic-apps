@@ -1,0 +1,15 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: Data Analyst Guild
+description: Guild for data analysis using ReActAgent with DataAnalystReActToolset and Codex enrichment
+properties: {}
+configuration_schema: !include launch-form.yaml
+configuration:
+  react_data_analyst_llm: llm
+  codex_enrichment_llm_llm: llm
+  codex_enrichment_llm_filesystem: filesystem
+agents:
+  - !include agents/react-data-analyst.yaml
+  - !include agents/codex-enrichment-llm.yaml
+dependency_map: {}
+routes: !include routes.yaml
+gateway: null

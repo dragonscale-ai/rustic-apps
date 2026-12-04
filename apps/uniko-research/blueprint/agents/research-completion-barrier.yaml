@@ -1,0 +1,16 @@
+id: research_completion_barrier
+name: Research Completion Barrier
+description: Correlates scrape completion and memory ingestion outcomes before starting final recall
+class_name: rustic_ai.core.agents.eip.aggregating_agent.AggregatingAgent
+additional_topics:
+  - research_completion
+listen_to_default_topic: false
+properties:
+  correlation_location: session
+  correlation_id_path: research_run_id
+  collector:
+    collector_type: dict
+    key_field: event_id
+  aggregator:
+    aggregation_check: jsonata
+    expression: !code research-completion-barrier-aggregator.jsonata

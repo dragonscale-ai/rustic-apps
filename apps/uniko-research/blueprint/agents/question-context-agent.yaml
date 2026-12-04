@@ -1,0 +1,10 @@
+id: question_context_agent
+name: Question Context Agent
+description: Resolves the latest question in its conversational context and carries a concise retrieval
+  summary forward.
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - question_context
+listen_to_default_topic: false
+properties:
+  default_system_prompt: !code ../../prompts/question-context-agent.md

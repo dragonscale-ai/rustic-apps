@@ -1,0 +1,12 @@
+# App manifest, converted from Studio's seed blueprint ui_component_blueprint.json
+# (seed version label v1).
+schema: 1
+id: ai.dragonscale.ui-component-demo
+version: 1.0.0
+publisher: Dragonscale
+listing:
+  name: UI Component Demo App
+  short_description: Demonstrates UI components by sending messages in various formats
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: private

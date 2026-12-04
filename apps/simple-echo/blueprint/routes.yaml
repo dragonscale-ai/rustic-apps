@@ -1,0 +1,32 @@
+steps:
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    origin_filter: null
+    message_format: null
+    destination:
+      topics: echo_topic
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer: null
+    agent_state_update: null
+    guild_state_update: null
+  - agent:
+      id: null
+      name: Echo Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: null
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: 1
+    transformer: null
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed

@@ -1,0 +1,1 @@
+Welcome to the Todo Guild! I can help you manage your tasks. You can add new tasks, view your task list, mark tasks as complete, and track dependencies between tasks.

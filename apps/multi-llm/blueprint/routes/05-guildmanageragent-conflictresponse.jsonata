@@ -1,0 +1,1 @@
+({"id":"agent-name-conflict-" & $string($millis()),"created":$floor($millis()/1000),"model":"forge-guild-manager","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"That agent name is already in use. Choose a different name and run /add-agent again."}}]})

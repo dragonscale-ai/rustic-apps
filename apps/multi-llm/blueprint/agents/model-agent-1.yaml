@@ -1,0 +1,38 @@
+id: model-agent-1
+name: '{{model_1_name}}'
+description: First launch-selected LLM responder.
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics: []
+properties:
+  request_preprocessors: []
+  llm_request_wrappers:
+    - kind: rustic_ai.llm_agent.memories.history_memories_store.HistoryBasedMemoriesStore
+      text_only: true
+  response_postprocessors: []
+  max_retries: 0
+  completion_controller:
+    kind: rustic_ai.llm_agent.completion_controllers.TextContinuationController
+    max_continuations: 3
+    combined_max_characters: 16000
+  default_system_prompt: '{{model_1_system_prompt}}'
+  system_prompt_generator: null
+  send_response: true
+listen_to_default_topic: true
+act_only_when_tagged: false
+predicates:
+  invoke_llm:
+    predicate_type: jsonata_fn
+    expression: !code model-agent-1-invoke-llm.jsonata
+  invoke_llm_with_attachments:
+    predicate_type: jsonata_fn
+    expression: !code model-agent-1-invoke-llm.jsonata
+dependency_map: {}
+additional_dependencies: []
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

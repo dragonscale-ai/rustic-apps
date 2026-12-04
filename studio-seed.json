@@ -1,0 +1,14 @@
+{
+  "ai.dragonscale.data-analyst": "react_data_analyst.json",
+  "ai.dragonscale.debate-simulator": "debate_simulator_blueprint.json",
+  "ai.dragonscale.llm-council": "llm_council.json",
+  "ai.dragonscale.multi-llm": "multi_llm_blueprint.json",
+  "ai.dragonscale.paper-banana": "paper_banana_guild.json",
+  "ai.dragonscale.personal-workspace": "personal_workspace.json",
+  "ai.dragonscale.researcher": "researcher.json",
+  "ai.dragonscale.rustic-assistant": "semantic_memory_assistant.json",
+  "ai.dragonscale.simple-echo": "echo_app.json",
+  "ai.dragonscale.todo": "todo_blueprint.json",
+  "ai.dragonscale.ui-component-demo": "ui_component_blueprint.json",
+  "ai.dragonscale.uniko-research": "uniko_research_guild.json"
+}

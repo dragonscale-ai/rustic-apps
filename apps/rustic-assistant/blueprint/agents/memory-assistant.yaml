@@ -1,0 +1,28 @@
+id: memory_assistant
+name: Memory Assistant
+description: Memory Assistant
+class_name: rustic_ai.uniko_agent.conversation.ConversationMemoryAgent
+listen_to_default_topic: false
+additional_topics:
+  - sma.assistant.requests
+  - sma.commit.requests
+properties:
+  max_retries: 0
+  timeout: 60
+  default_system_prompt: !code ../../prompts/memory-assistant.md
+  llm_request_wrappers:
+    - kind: rustic_ai.uniko_agent.memories.UnikoMemoriesStore
+      defer_recording: true
+    - kind: rustic_ai.uniko_agent.conversation.ConversationDeadlineGuard
+predicates:
+  invoke_llm:
+    predicate_type: jsonata_fn
+    expression: !code memory-assistant-invoke-llm.jsonata
+  invoke_llm_with_attachments:
+    predicate_type: jsonata_fn
+    expression: !code memory-assistant-invoke-llm.jsonata
+  commit_conversation:
+    predicate_type: jsonata_fn
+    expression: !code memory-assistant-invoke-llm.jsonata
+additional_dependencies:
+  - uniko

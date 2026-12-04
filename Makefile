@@ -11,6 +11,10 @@
 #   make sbom              list every packed app's packages
 #   make install           install every packed app into a running Forge
 #   make check-host        compare host/ with a Rustic Studio checkout
+#   make check-seed        check that Studio's seed blueprints match the apps
+#                          they were moved from (see studio-seed.json)
+#   make seed              write Studio's seed blueprints from the apps, into
+#                          SEED_OUT (default build/seed)
 #
 # sign, verify, sbom and install work on the packages already in dist/ and
 # fail if there are none. They never repack, so a signed package stays
@@ -38,6 +42,10 @@ VERIFY_REQUIRE ?= verified
 # Studio's forge configuration, for check-host.
 STUDIO_CONF ?= ../rustic-ui/electron-resources/rustic-forge-conf
 HOST_FILES := forge-agent-registry.yaml agent-dependencies.yaml trusted-publishers.yaml
+# Studio's seed blueprints, for check-seed, and where `make seed` writes them.
+STUDIO_SEED ?= ../rustic-ui/electron-resources/rustic-seed/blueprints
+SEED_OUT ?= build/seed
+PYTHON ?= python3
 
 APPS := $(patsubst %/rustic-app.yaml,%,$(wildcard apps/*/rustic-app.yaml))
 HOST_FLAGS := $(if $(REGISTRY),--registry "$(REGISTRY)") $(foreach f,$(DEPENDENCY_CONFIG),--dependency-config "$(f)")
@@ -47,7 +55,7 @@ TRUST_FLAGS := $(if $(TRUST),--trust "$(TRUST)")
 # Sets "$@" to the packages in dist/, or fails if there are none.
 PACKAGES = set -- dist/*.rustic; test -e "$$1" || { echo "no packages in dist/: run make pack first" >&2; exit 1; }
 
-.PHONY: validate pack sign verify sbom install check-host clean
+.PHONY: validate pack sign verify sbom install check-host seed-packages check-seed seed clean
 
 validate:
 	@set -e; for app in $(APPS); do "$(FORGE)" app validate "$$app" $(HOST_FLAGS); done
@@ -75,5 +83,19 @@ check-host:
 	@status=0; for f in $(HOST_FILES); do diff -u "host/$$f" "$(STUDIO_CONF)/$$f" || status=1; done; \
 	if [ "$$status" -ne 0 ]; then echo "host/ differs from $(STUDIO_CONF): copy the files over" >&2; fi; exit "$$status"
 
+# Packs every app without locks into build/seed-packages, for the seed
+# targets. Kept apart from dist/ so these unlocked packages are never
+# signed or installed.
+seed-packages:
+	@rm -rf build/seed-packages && mkdir -p build/seed-packages
+	@set -e; for app in $(APPS); do "$(FORGE)" app pack "$$app" -o build/seed-packages --no-lock $(HOST_FLAGS) >/dev/null; done
+
+check-seed: seed-packages
+	@test -d "$(STUDIO_SEED)" || { echo "$(STUDIO_SEED) not found: set STUDIO_SEED to rustic-ui/electron-resources/rustic-seed/blueprints" >&2; exit 1; }
+	@$(PYTHON) tools/studio_seed.py check build/seed-packages "$(STUDIO_SEED)"
+
+seed: seed-packages
+	@$(PYTHON) tools/studio_seed.py write build/seed-packages "$(SEED_OUT)"
+
 clean:
-	rm -rf dist
+	rm -rf dist build

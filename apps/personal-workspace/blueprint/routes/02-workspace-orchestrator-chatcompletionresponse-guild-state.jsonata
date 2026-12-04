@@ -1,0 +1,1 @@
+($content := untransformed.payload.choices[0].message.content; $jsonMatch := $match($content, /\{[\s\S]*\}/); $jsonStr := $jsonMatch ? $jsonMatch.match : $content; $cleaned := $trim($replace($replace($jsonStr, /```json/, ''), /```/, '')); $plan := $eval($cleaned); {"current_plan": $plan.user_friendly_plan})

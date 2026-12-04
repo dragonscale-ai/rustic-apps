@@ -1,0 +1,23 @@
+# App manifest, converted from Studio's seed blueprint todo_blueprint.json
+# (seed version label v11).
+schema: 1
+id: ai.dragonscale.todo
+version: 11.0.0
+publisher: Dragonscale
+listing:
+  name: Todo Guild
+  short_description: Central task management guild with G2G support for cross-guild task delegation. Acts
+    as a control center where users can manage tasks and other guilds can delegate work.
+  tags:
+    - Productivity
+    - Task Management
+    - G2G
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: public
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - Show me all my tasks
+    - Add a task to review the pull request
+    - What's my next task?
+    - Mark task as done

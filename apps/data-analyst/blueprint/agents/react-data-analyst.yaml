@@ -1,0 +1,35 @@
+id: react_data_analyst
+name: Data Analyst Agent
+description: A ReAct-based agent that can load, query, and analyze datasets using pandas and SQL
+class_name: rustic_ai.llm_agent.react.react_agent.ReActAgent
+additional_topics:
+  - react_data_analyst
+properties:
+  max_iterations: 10
+  temperature: 0.7
+  system_prompt: !code ../../prompts/react-data-analyst.md
+  request_preprocessors:
+    - kind: rustic_ai.pandas_analyst.file_url_preprocessor.FileUrlExtractorPreprocessor
+    - kind: rustic_ai.pandas_analyst.enrichment.preprocessor.EnrichmentContextPreprocessor
+  tool_wrappers:
+    - kind: rustic_ai.pandas_analyst.enrichment.emitter.DatasetLoadedEmitter
+      sample_rows: 5
+  toolset:
+    kind: rustic_ai.pandas_analyst.react_toolset.DataAnalystReActToolset
+    filesystem_base_path: /
+    filesystem_protocol: file
+    filesystem_options:
+      auto_mkdir: true
+listen_to_default_topic: true
+act_only_when_tagged: false
+predicates: {}
+dependency_map: {}
+additional_dependencies: []
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

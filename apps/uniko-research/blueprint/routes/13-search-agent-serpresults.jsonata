@@ -1,0 +1,1 @@
+($filtered := [$.results[url ~> /linkedin|facebook|instagram|twitter/ ? false : true]]; {"id": $.id, "links": $filtered, "depth": "0", "output_format": "text/markdown"})

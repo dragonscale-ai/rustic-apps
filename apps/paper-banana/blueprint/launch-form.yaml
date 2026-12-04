@@ -1,0 +1,50 @@
+# The form shown when the app is launched.
+type: object
+properties:
+  planner_agent_llm:
+    type: string
+    title: Planner model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: planner_agent
+        dependency_key: llm
+  stylist_agent_llm:
+    type: string
+    title: Stylist model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: stylist_agent
+        dependency_key: llm
+  critic_agent_llm:
+    type: string
+    title: Critic model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: critic_agent
+        dependency_key: llm
+required:
+  - planner_agent_llm
+  - stylist_agent_llm
+  - critic_agent_llm
+additionalProperties: false

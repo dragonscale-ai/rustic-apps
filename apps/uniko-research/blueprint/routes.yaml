@@ -1,0 +1,341 @@
+steps:
+  - agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/00-userproxyagent-chatcompletionrequest.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/00-userproxyagent-chatcompletionrequest-guild-state.jsonata
+  - agent:
+      id: question_context_agent
+      name: Question Context Agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/01-question-context-agent-chatcompletionresponse.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/01-question-context-agent-chatcompletionresponse-guild-state.jsonata
+  - agent:
+      id: question_context_agent
+      name: Question Context Agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/02-question-context-agent-chatcompletionerror.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/02-question-context-agent-chatcompletionerror-guild-state.jsonata
+    process_status: error
+  - agent:
+      id: memory_agent
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/03-memory-agent-recallresponse.jsonata
+  - agent:
+      id: memory_agent
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/04-memory-agent-recallresponse.jsonata
+    process_status: running
+  - agent:
+      id: memory_agent
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/05-memory-agent-recallresponse.jsonata
+  - agent:
+      id: memory_agent
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/06-memory-agent-recallresponse.jsonata
+    process_status: completed
+  - agent:
+      name: Research Gateway
+    message_format: rustic_ai.demos.research_guild.types.ResearchRequest
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/07-research-gateway-researchrequest.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/07-research-gateway-researchrequest-guild-state.jsonata
+  - agent:
+      name: Research Gateway
+    message_format: rustic_ai.demos.research_guild.types.ResearchRequest
+    destination: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/08-research-gateway-researchrequest.jsonata
+    route_times: -1
+    process_status: completed
+  - agent:
+      name: Query Agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/09-query-agent-chatcompletionresponse.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/09-query-agent-chatcompletionresponse-guild-state.jsonata
+  - agent:
+      name: Query Agent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/10-query-agent-chatcompletionerror.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/09-query-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: error
+  - agent:
+      name: Splitter Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/11-splitter-agent-errormessage.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/01-question-context-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: error
+  - agent:
+      name: Splitter Agent
+    message_format: generic_json
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/12-splitter-agent-generic-json.jsonata
+  - agent:
+      name: Search Agent
+    message_format: rustic_ai.serpapi.agent.SERPResults
+    destination:
+      topics: playwright_agent
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.playwright.agent.WebScrapingRequest
+      expression: !code routes/13-search-agent-serpresults.jsonata
+  - agent:
+      name: Search Agent
+    message_format: rustic_ai.serpapi.agent.SearchError
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/14-search-agent-searcherror.jsonata
+  - agent:
+      name: Search Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/14-search-agent-searcherror.jsonata
+  - agent:
+      name: Web Scraper Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/16-web-scraper-agent-errormessage.jsonata
+  - agent:
+      name: Web Scraper Agent
+    message_format: rustic_ai.core.agents.commons.media.MediaLink
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/17-web-scraper-agent-medialink.jsonata
+  - agent:
+      name: Web Scraper Agent
+    message_format: rustic_ai.playwright.agent.WebScrapingCompleted
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/18-web-scraper-agent-webscrapingcompleted.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.MemoryAgentError
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/19-memory-agent-memoryagenterror.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/01-question-context-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: error
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.MemoryAgentError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/20-memory-agent-memoryagenterror.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/21-memory-agent-errormessage.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/01-question-context-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: error
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/20-memory-agent-memoryagenterror.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.IngestOutcome
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/23-memory-agent-ingestoutcome.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.IngestOutcome
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/24-memory-agent-ingestoutcome.jsonata
+  - agent:
+      name: Research Completion Barrier
+    message_format: rustic_ai.core.agents.eip.aggregating_agent.AggregatedMessages
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/25-research-completion-barrier-aggregatedmessages.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/26-memory-agent-recallresponse.jsonata
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/27-memory-agent-recallresponse.jsonata
+    process_status: running
+  - agent:
+      name: Memory Agent
+    message_format: rustic_ai.uniko_agent.models.RecallResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/28-memory-agent-recallresponse.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/09-query-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: completed
+  - agent:
+      name: Synthesis Agent
+    route_times: -1
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/29-synthesis-agent-chatcompletionresponse.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/29-synthesis-agent-chatcompletionresponse-guild-state.jsonata
+  - agent:
+      name: Synthesis Agent
+    route_times: -1
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/30-synthesis-agent-chatcompletionresponse.jsonata
+    process_status: running
+  - agent:
+      name: Synthesis Agent
+    route_times: -1
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/31-synthesis-agent-chatcompletionerror.jsonata
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/01-question-context-agent-chatcompletionresponse-guild-state.jsonata
+    process_status: error
+  - agent:
+      name: Retry Relay
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    route_times: -1
+    process_status: running
+    transformer:
+      style: content_based_router
+      handler: !code routes/32-retry-relay-chatcompletionrequest.jsonata

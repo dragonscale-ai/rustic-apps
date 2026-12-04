@@ -1,0 +1,1 @@
+({"topics": 'user_message_broadcast', "format": 'rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse', "payload": {"choices": [{"message": {"content": '## Final Response from the Chair\n\n' & $.payload.choices[0].message.content}}]}})

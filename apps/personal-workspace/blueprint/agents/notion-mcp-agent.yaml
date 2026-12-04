@@ -1,0 +1,26 @@
+id: notion_mcp_agent
+name: Notion Agent
+description: Handles all Notion operations via MCP - tasks, notes, databases
+class_name: rustic_ai.mcp.agent.MCPAgent
+additional_topics:
+  - NOTION
+properties:
+  server:
+    name: notion
+    type: stdio
+    command: npx
+    args:
+      - -y
+      - '@notionhq/notion-mcp-server'
+    env:
+      NOTION_TOKEN: <NOTION_TOKEN>
+listen_to_default_topic: false
+act_only_when_tagged: false
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

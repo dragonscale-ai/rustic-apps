@@ -1,0 +1,17 @@
+# App manifest, converted from Studio's seed blueprint debate_simulator_blueprint.json
+# (seed version label v5).
+schema: 1
+id: ai.dragonscale.debate-simulator
+version: 5.0.0
+publisher: Dragonscale
+listing:
+  name: Debate Simulator
+  short_description: A guild where two AI actors debate a topic, with real-time fact checking.
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: private
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - Can machines ever be truly creative?
+    - Should cities ban private cars from their centres?
+    - Is space exploration worth its cost?

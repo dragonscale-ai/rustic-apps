@@ -1,0 +1,121 @@
+steps:
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: MODERATE
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer: null
+    agent_state_update: null
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: '({"original_user_message": $.payload.messages[0].content[0].text, "timestamp": $millis()})'
+    process_status: null
+    reason: null
+  - agent:
+      id: null
+      name: Content Moderator
+    agent_type: null
+    method_name: moderate_llm_request
+    origin_filter: null
+    message_format: rustic_ai.vertexai.agents.content_moderation.ModerationResponse
+    destination: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/01-content-moderator-moderationresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Moderate user input before processing and initialize task_history in context
+  - agent:
+      id: null
+      name: Workspace Orchestrator
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/02-workspace-orchestrator-chatcompletionresponse.jsonata
+    agent_state_update: null
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: !code routes/02-workspace-orchestrator-chatcompletionresponse-guild-state.jsonata
+    process_status: null
+    reason: 'Route based on orchestrator decision: next action, summary, or done'
+  - agent:
+      id: null
+      name: Notion Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.mcp.models.CallToolResponse
+    destination:
+      topics: ORCHESTRATE
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/03-notion-agent-calltoolresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Store Notion results in task history (context) and ask Orchestrator for next action
+  - agent:
+      id: null
+      name: Playwright Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.mcp.models.CallToolResponse
+    destination:
+      topics: ORCHESTRATE
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/04-playwright-agent-calltoolresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: Store Playwright results in task history (context) and ask Orchestrator for next action
+  - agent:
+      id: null
+      name: Summary Generator
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer: null
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: Send formatted summary to user
+  - agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/06-llmagent-chatcompletionerror.jsonata
+    process_status: error

@@ -1,0 +1,12 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: Todo Guild
+description: Central task management guild with G2G support
+agents:
+  - !include agents/task-orchestrator.yaml
+  - !include agents/todo-agent.yaml
+  - !include agents/gateway.yaml
+routes: !include routes.yaml
+configuration:
+  task_orchestrator_llm: llm
+  task_orchestrator_filesystem: filesystem
+configuration_schema: !include launch-form.yaml

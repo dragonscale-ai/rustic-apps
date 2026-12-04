@@ -1,0 +1,16 @@
+id: playwright_agent
+name: Web Scraper Agent
+description: Web Scraper Agent
+class_name: rustic_ai.playwright.agent.PlaywrightScraperAgent
+listen_to_default_topic: false
+additional_topics:
+  - sma.scrape.requests
+properties:
+  headless: true
+  parallel_pages: 5
+  browser_lifecycle: idle_timeout
+  browser_idle_timeout_s: 30
+predicates:
+  scrape:
+    predicate_type: jsonata_fn
+    expression: !code memory-assistant-invoke-llm.jsonata

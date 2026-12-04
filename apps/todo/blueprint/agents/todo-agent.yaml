@@ -1,0 +1,8 @@
+id: todo_agent
+name: Todo Agent
+description: Manages todo tasks - add, update, delete, list, and track dependencies between tasks
+class_name: rustic_ai.core.agents.planners.todolist_agent.TodoListAgent
+additional_topics:
+  - TODO
+listen_to_default_topic: false
+properties: {}

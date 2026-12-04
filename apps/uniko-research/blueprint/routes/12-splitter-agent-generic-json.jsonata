@@ -1,0 +1,1 @@
+({"topics":"serp_agent","format":"rustic_ai.serpapi.agent.SERPQuery","payload":$.payload.search_query,"context":$merge([$.context,{"search_batch_id":$.payload.batch_id}])})

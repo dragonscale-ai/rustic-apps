@@ -1,0 +1,105 @@
+steps:
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination:
+      topics: debate_actor_1
+      recipient_list: []
+      priority: null
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: '({"user_query": $.untransformed.payload.messages[0].content[0].text, "debate_id":
+        $string($.origin.id), "claims": []})'
+    route_times: 1
+  - agent:
+      id: null
+      name: '{{ actor_1 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination: null
+    transformer:
+      style: simple
+      handler: !code routes/01-actor-1-chatcompletionresponse.jsonata
+    route_times: 5
+  - agent:
+      id: null
+      name: '{{ actor_1 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      priority: null
+      recipient_list: []
+    route_times: 5
+    process_status: completed
+  - agent:
+      id: null
+      name: '{{ actor_1 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: debate_actor_2
+      recipient_list: []
+      priority: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/03-actor-1-chatcompletionresponse.jsonata
+    route_times: 5
+  - agent:
+      id: null
+      name: '{{ actor_2 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination: null
+    transformer:
+      style: simple
+      handler: !code routes/01-actor-1-chatcompletionresponse.jsonata
+    route_times: 5
+  - agent:
+      id: null
+      name: '{{ actor_2 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: debate_actor_1
+      recipient_list: []
+      priority: null
+    transformer:
+      style: content_based_router
+      handler: !code routes/03-actor-1-chatcompletionresponse.jsonata
+    route_times: 5
+  - agent:
+      id: null
+      name: '{{ actor_2 }}'
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      priority: null
+      recipient_list: []
+    route_times: 5
+    process_status: completed
+  - agent:
+      id: null
+      name: Fact Checker Agent
+    agent_type: null
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.ui_protocol.types.TextFormat
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      handler: !code routes/07-fact-checker-agent-textformat.jsonata
+    agent_state_update: null
+    guild_state_update:
+      update_format: json-merge-patch
+      state_update: '({"claims": $append($.guild_state.claims, $.untransformed.payload.text)})'
+    process_status: completed
+  - agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/08-llmagent-chatcompletionerror.jsonata
+    process_status: error

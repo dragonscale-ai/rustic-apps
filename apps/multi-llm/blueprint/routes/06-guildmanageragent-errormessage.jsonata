@@ -1,0 +1,1 @@
+({"id":"agent-launch-error-" & $string($millis()),"created":$floor($millis()/1000),"model":"forge-guild-manager","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"The agent could not be added. Check the selected model and try /add-agent again."}}]})

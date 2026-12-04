@@ -1,0 +1,28 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: LLM Council
+description: Don't settle for a single perspective. Get independent answers from multiple AI council members,
+  have them review each other's answers, then let the Chair bring their strongest insights together.
+properties: {}
+configuration_schema: !include launch-form.yaml
+configuration:
+  council_member_1: llm
+  council_member_2: llm
+  council_member_3: llm
+  chairman_model: llm
+  council_member_1_filesystem: filesystem
+  council_member_2_filesystem: filesystem
+  council_member_3_filesystem: filesystem
+  chairman_filesystem: filesystem
+  council_member_1_system_prompt: !code ../prompts/council-member-1-system-prompt.md
+  council_member_2_system_prompt: !code ../prompts/council-member-2-system-prompt.md
+  council_member_3_system_prompt: !code ../prompts/council-member-3-system-prompt.md
+  chairman_system_prompt: !code ../prompts/chairman-system-prompt.md
+agents:
+  - !include agents/council-member-1.yaml
+  - !include agents/council-member-2.yaml
+  - !include agents/council-member-3.yaml
+  - !include agents/opinion-aggregator.yaml
+  - !include agents/review-aggregator.yaml
+  - !include agents/chairman.yaml
+routes: !include routes.yaml
+gateway: null

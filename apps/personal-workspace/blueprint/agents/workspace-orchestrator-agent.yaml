@@ -1,0 +1,31 @@
+id: workspace_orchestrator_agent
+name: Workspace Orchestrator
+description: Intelligent agent that understands user intent and determines which productivity service
+  to use first
+class_name: rustic_ai.llm_agent.llm_agent.LLMAgent
+additional_topics:
+  - ORCHESTRATE
+properties:
+  base_url: null
+  api_version: null
+  custom_llm_provider: null
+  timeout: null
+  max_retries: 0
+  default_system_prompt: !code ../../prompts/workspace-orchestrator-agent.md
+  system_prompt_generator: null
+  request_preprocessors: []
+  llm_request_wrappers: []
+  response_postprocessors: []
+  send_response: true
+  vertex_location: null
+  vertex_project: null
+listen_to_default_topic: false
+act_only_when_tagged: false
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

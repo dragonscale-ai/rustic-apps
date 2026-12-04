@@ -1,0 +1,168 @@
+# The form shown when the app is launched.
+type: object
+properties:
+  council_member_1:
+    type: string
+    title: Council Member 1
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: council_member_1
+        dependency_key: llm
+  council_member_2:
+    type: string
+    title: Council Member 2
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: council_member_2
+        dependency_key: llm
+  council_member_3:
+    type: string
+    title: Council Member 3
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: council_member_3
+        dependency_key: llm
+  chairman_model:
+    type: string
+    title: Chair model
+    default: llm
+    x-rustic-profile:
+      selection: single
+      required_type: rustic_ai.core.guild.agent_ext.depends.llm.llm.LLM
+      filters:
+        capabilities:
+          - chat
+      target:
+        kind: agent_dependency
+        agent_id: chairman
+        dependency_key: llm
+  council_member_1_filesystem:
+    type: string
+    title: Council Member 1 file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: council_member_1
+        dependency_key: filesystem
+  council_member_2_filesystem:
+    type: string
+    title: Council Member 2 file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: council_member_2
+        dependency_key: filesystem
+  council_member_3_filesystem:
+    type: string
+    title: Council Member 3 file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: council_member_3
+        dependency_key: filesystem
+  chairman_filesystem:
+    type: string
+    title: Chair file storage
+    default: filesystem
+    x-rustic-profile:
+      selection: single
+      required_type: fsspec.implementations.dirfs.DirFileSystem
+      filters:
+        capabilities:
+          - filesystem
+      target:
+        kind: agent_dependency
+        agent_id: chairman
+        dependency_key: filesystem
+  council_member_1_system_prompt:
+    type: string
+    title: Council Member 1 instructions
+    description: Customize this member’s perspective, expertise or reasoning style.
+    minLength: 1
+    maxLength: 8000
+    default: !code ../prompts/council-member-1-system-prompt.md
+    x-rustic-field:
+      advanced: true
+      multiline: true
+  council_member_2_system_prompt:
+    type: string
+    title: Council Member 2 instructions
+    description: Customize this member’s perspective, expertise or reasoning style.
+    minLength: 1
+    maxLength: 8000
+    default: !code ../prompts/council-member-2-system-prompt.md
+    x-rustic-field:
+      advanced: true
+      multiline: true
+  council_member_3_system_prompt:
+    type: string
+    title: Council Member 3 instructions
+    description: Customize this member’s perspective, expertise or reasoning style.
+    minLength: 1
+    maxLength: 8000
+    default: !code ../prompts/council-member-3-system-prompt.md
+    x-rustic-field:
+      advanced: true
+      multiline: true
+  chairman_system_prompt:
+    type: string
+    title: Chair instructions
+    description: Customize how the Chair evaluates and synthesizes the council members’ responses.
+    minLength: 1
+    maxLength: 8000
+    default: !code ../prompts/chairman-system-prompt.md
+    x-rustic-field:
+      advanced: true
+      multiline: true
+required:
+  - council_member_1
+  - council_member_2
+  - council_member_3
+  - chairman_model
+  - council_member_1_filesystem
+  - council_member_2_filesystem
+  - council_member_3_filesystem
+  - chairman_filesystem
+  - council_member_1_system_prompt
+  - council_member_2_system_prompt
+  - council_member_3_system_prompt
+  - chairman_system_prompt

@@ -1,0 +1,13 @@
+id: gateway_agent
+name: Research Gateway
+description: Gateway agent for receiving research requests from other guilds
+class_name: rustic_ai.core.guild.g2g.gateway_agent.GatewayAgent
+additional_topics:
+  - outbound
+listen_to_default_topic: false
+properties:
+  input_formats:
+    - rustic_ai.demos.research_guild.types.ResearchRequest
+  output_formats:
+    - rustic_ai.demos.research_guild.types.ResearchResults
+  returned_formats: []

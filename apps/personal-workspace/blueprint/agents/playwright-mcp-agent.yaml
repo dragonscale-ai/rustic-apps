@@ -1,0 +1,26 @@
+id: playwright_mcp_agent
+name: Playwright Agent
+description: Handles web scraping and browser automation via Playwright MCP - navigate, extract content,
+  screenshots
+class_name: rustic_ai.mcp.agent.MCPAgent
+additional_topics:
+  - PLAYWRIGHT
+properties:
+  server:
+    name: playwright
+    type: stdio
+    command: npx
+    args:
+      - -y
+      - '@playwright/mcp@latest'
+    env: {}
+listen_to_default_topic: false
+act_only_when_tagged: false
+resources:
+  num_cpus: null
+  num_gpus: null
+  custom_resources: {}
+qos:
+  timeout: null
+  retry_count: null
+  latency: null

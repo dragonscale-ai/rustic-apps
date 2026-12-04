@@ -1,0 +1,1 @@
+Welcome to PaperBanana! I can help you generate publication-ready illustrations. Upload your paper or references to get started, or describe the diagram you need.

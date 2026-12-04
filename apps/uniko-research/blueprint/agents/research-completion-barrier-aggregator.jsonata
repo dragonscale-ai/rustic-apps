@@ -1,0 +1,1 @@
+($scrapes := messages.data[event_type = 'scrape_completed']; $ingests := messages.data[event_type = 'ingest_completed']; $expected_batches := $max($scrapes.expected_batches); $expected_documents := $sum($scrapes.document_count); $count($scrapes) = $expected_batches and $count($ingests) >= $expected_documents)

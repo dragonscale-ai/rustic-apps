@@ -1,0 +1,23 @@
+# App manifest, converted from Studio's seed blueprint llm_council.json
+# (seed version label v7).
+schema: 1
+id: ai.dragonscale.llm-council
+version: 7.0.0
+publisher: Dragonscale
+listing:
+  name: LLM Council
+  short_description: Don't settle for a single perspective. Get independent answers from multiple AI council
+    members, have them review each other's answers, then let the Chair bring their strongest insights
+    together.
+  tags:
+    - multi-llm
+    - council
+    - collaborative-ai
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: private
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - What are the ethical implications of AI in healthcare?
+    - Is it better to be a generalist or a specialist?
+    - If everyone has access to the same powerful AI, what becomes a competitive advantage?

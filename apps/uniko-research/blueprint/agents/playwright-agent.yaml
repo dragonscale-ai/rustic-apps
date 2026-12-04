@@ -1,0 +1,10 @@
+id: playwright_agent
+name: Web Scraper Agent
+description: Web scraping agent using Playwright for content extraction
+class_name: rustic_ai.playwright.agent.PlaywrightScraperAgent
+additional_topics:
+  - playwright_agent
+properties:
+  headless: true
+  parallel_pages: 5
+listen_to_default_topic: false

@@ -1,0 +1,28 @@
+# App manifest, converted from Studio's seed blueprint react_data_analyst.json
+# (seed version label v3).
+schema: 1
+id: ai.dragonscale.data-analyst
+version: 3.0.0
+publisher: Dragonscale
+listing:
+  name: Data Analyst Assistant
+  short_description: An intelligent data analysis assistant powered by the ReAct pattern with Codex-style
+    dataset enrichment. Upload CSV files and ask questions about your data - the assistant will load,
+    query, and analyze your datasets automatically.
+  tags:
+    - Data Analysis
+    - CSV
+    - SQL
+    - Pandas
+    - ReAct
+    - Codex Enrichment
+blueprint:
+  entry: blueprint/guild.yaml
+  exposure: public
+  intro: !code blueprint/intro.md
+  starter_prompts:
+    - Load sales_data.csv and show me the first 5 rows
+    - What is the average price of products in the dataset?
+    - Load the employees file and tell me the total salary by department
+    - Show me the schema of the loaded dataset
+    - Find all products with quantity greater than 30

@@ -1,0 +1,7 @@
+id: serp_agent
+name: SERP Agent
+description: Searches the web with the search provider chosen at launch
+class_name: rustic_ai.serpapi.search.WebSearchAgent
+additional_topics: []
+properties: {}
+listen_to_default_topic: true

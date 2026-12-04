@@ -1,0 +1,31 @@
+# The guild spec. Values in {{double braces}} come from the launch form.
+name: PaperBanana
+description: Automated generation of publication-ready academic illustrations
+agents:
+  - !include agents/paperbanana-coordinator.yaml
+  - !include agents/document-coordinator.yaml
+  - !include agents/memory-agent.yaml
+  - !include agents/planner-agent.yaml
+  - !include agents/stylist-agent.yaml
+  - !include agents/visualizer-agent.yaml
+  - !include agents/critic-agent.yaml
+dependency_map:
+  filesystem:
+    class_name: rustic_ai.core.guild.agent_ext.depends.filesystem.FileSystemResolver
+    properties:
+      path_base: /
+      protocol: file
+      storage_options:
+        auto_mkdir: true
+      asynchronous: false
+  uniko:
+    class_name: rustic_ai.uniko_agent.resolver.UnikoResolver
+    properties:
+      storage_path: paperbanana.db
+      streaming: false
+routes: !include routes.yaml
+configuration_schema: !include launch-form.yaml
+configuration:
+  planner_agent_llm: llm
+  stylist_agent_llm: llm
+  critic_agent_llm: llm

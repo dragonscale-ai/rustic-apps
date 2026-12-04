@@ -1,0 +1,125 @@
+steps:
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionRequest
+    destination: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/00-userproxyagent-chatcompletionrequest.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.core.agents.utils.user_proxy_agent.UserProxyAgent
+    method_name: unwrap_and_forward_message
+    origin_filter: null
+    message_format: rustic_ai.core.ui_protocol.types.FormResponse
+    destination: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/01-userproxyagent-formresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: null
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer: null
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.llm_agent.llm_agent.LLMAgent
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionError
+    destination: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: content_based_router
+      expression_type: jsonata
+      handler: !code routes/03-llmagent-chatcompletionerror.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: error
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.forge.agents.system.guild_manager_agent.GuildManagerAgent
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.agents.system.models.AgentLaunchResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+      expression_type: jsonata
+      expression: !code routes/04-guildmanageragent-agentlaunchresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.forge.agents.system.guild_manager_agent.GuildManagerAgent
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.agents.system.models.ConflictResponse
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+      expression_type: jsonata
+      expression: !code routes/05-guildmanageragent-conflictresponse.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: completed
+    reason: null
+  - agent: null
+    agent_type: rustic_ai.forge.agents.system.guild_manager_agent.GuildManagerAgent
+    method_name: null
+    origin_filter: null
+    message_format: rustic_ai.core.agents.commons.message_formats.ErrorMessage
+    destination:
+      topics: user_message_broadcast
+      recipient_list: []
+      priority: null
+    mark_forwarded: false
+    route_times: -1
+    transformer:
+      style: simple
+      output_format: rustic_ai.core.guild.agent_ext.depends.llm.models.ChatCompletionResponse
+      expression_type: jsonata
+      expression: !code routes/06-guildmanageragent-errormessage.jsonata
+    agent_state_update: null
+    guild_state_update: null
+    process_status: error
+    reason: null

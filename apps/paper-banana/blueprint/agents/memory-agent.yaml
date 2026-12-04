@@ -1,0 +1,21 @@
+id: memory_agent
+name: Reference Memory
+description: Stores and recalls external reference evidence.
+class_name: rustic_ai.uniko_agent.agent.MemoryAgent
+listen_to_default_topic: false
+additional_topics:
+  - paperbanana.memory.commands
+properties:
+  scope_producers:
+    - paperbanana_coordinator
+    - document_coordinator
+  allowed_record_producers:
+    external_evidence:
+      - document_coordinator
+predicates:
+  ingest_document:
+    predicate_type: jsonata_fn
+    expression: $exists(message.session_state.paperbanana_deadline_ms) and $millis() < message.session_state.paperbanana_deadline_ms
+  recall_knowledge:
+    predicate_type: jsonata_fn
+    expression: $exists(message.session_state.paperbanana_deadline_ms) and $millis() < message.session_state.paperbanana_deadline_ms
