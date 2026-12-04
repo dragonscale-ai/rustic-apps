@@ -2,10 +2,10 @@
 #
 # Packages are signed keylessly with Sigstore: the certificate names this
 # workflow at the pushed tag, which is the identity Rustic Studio's
-# trusted-publishers.yaml trusts for ai.dragonscale.* apps:
+# trusted-publishers.yaml trusts for ai.rustic.* apps:
 #
 #   issuer:  https://token.actions.githubusercontent.com
-#   subject: https://github.com/dragonscale-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*
+#   subject: https://github.com/rustic-ai/rustic-apps/.github/workflows/release.yml@refs/tags/*
 #
 # Renaming this file or moving the repository changes that identity, so the
 # trust store has to change with it.

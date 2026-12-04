@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint uniko_research_guild.json
 # (seed version label v12).
 schema: 1
-id: ai.dragonscale.uniko-research
+id: ai.rustic.uniko-research
 version: 12.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Uniko Research Guild
   short_description: Advanced research guild with persistent memory using Uniko cognitive memory system,

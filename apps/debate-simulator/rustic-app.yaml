@@ -1,9 +1,9 @@
 # App manifest, converted from Studio's seed blueprint debate_simulator_blueprint.json
 # (seed version label v5).
 schema: 1
-id: ai.dragonscale.debate-simulator
+id: ai.rustic.debate-simulator
 version: 5.0.0
-publisher: Dragonscale
+publisher: Rustic AI
 listing:
   name: Debate Simulator
   short_description: A guild where two AI actors debate a topic, with real-time fact checking.
