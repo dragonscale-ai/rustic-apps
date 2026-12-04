@@ -1,5 +1,5 @@
 # Builds Rustic AI's app store from store/ on main and publishes it with
-# GitHub Pages, at https://rustic-ai.github.io/rustic-apps/.
+# GitHub Pages, at https://apps.rustic.ai/.
 #
 # It runs:
 #   - as the last job of every release (release.yml calls it), so new
