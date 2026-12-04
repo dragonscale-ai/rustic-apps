@@ -2,7 +2,7 @@
 # workflow (.github/workflows/store.yml) builds the site and publishes it
 # with GitHub Pages.
 schema: 1
-name: Rustic AI apps
+name: Rustic AI App Store
 description: Apps made by Rustic AI for Rustic Studio.
 homepage: https://rustic.ai
 # Rustic's mark, as in Rustic Studio (rustic-ui public/rustic-logo-icon.png).
